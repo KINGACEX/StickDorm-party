@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -31,6 +31,7 @@ var crown_holder := 0
 var crown_fuse := 15.0
 var tag_lock := 0.0
 var crown_pending := false
+var bumper_ring_radius := 245.0
 var banner := ""
 var banner_time := 0.0
 var result_text := ""
@@ -107,6 +108,8 @@ func _process(delta: float) -> void:
                 _update_meteor(delta)
             Mode.CROWN:
                 _update_crown(delta)
+            Mode.BUMPER_RING:
+                _update_bumper_ring(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -319,6 +322,7 @@ func _show_menu() -> void:
     _add_game_button(box, "CRUMBLING ROOFTOP  ·  Survival", Mode.ROOFTOP)
     _add_game_button(box, "METEOR CATCH  ·  Score attack", Mode.METEOR)
     _add_game_button(box, "HOT POTATO CROWN  ·  Keep-away", Mode.CROWN)
+    _add_game_button(box, "BUMPER RING PUSH  ·  Knock rivals out", Mode.BUMPER_RING)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -482,6 +486,7 @@ func _start_game(game_mode: Mode) -> void:
     match_time = 45.0
     spawn_clock = 0.4
     crown_fuse = 15.0
+    bumper_ring_radius = 245.0
     tag_lock = 0.0
     crown_pending = false
     elimination_order.clear()
@@ -499,6 +504,10 @@ func _start_game(game_mode: Mode) -> void:
         _create_rooftop()
     elif mode == Mode.CROWN:
         crown_holder = rng.randi_range(0, players.size() - 1)
+    elif mode == Mode.BUMPER_RING:
+        for i in range(players.size()):
+            var angle := -PI * 0.5 + TAU * float(i) / float(players.size())
+            players[i].pos = Vector2(640.0, 360.0) + Vector2(cos(angle), sin(angle)) * 145.0
     elif mode == Mode.MIRROR_TUG:
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
@@ -650,6 +659,9 @@ func _update_players(delta: float) -> void:
         if mode == Mode.ROOFTOP:
             p.pos.x = clampf(p.pos.x, 340.0, 960.0)
             p.pos.y = clampf(p.pos.y, 135.0, 625.0)
+        elif mode == Mode.BUMPER_RING:
+            p.pos.x = clampf(p.pos.x, 28.0, 1252.0)
+            p.pos.y = clampf(p.pos.y, 28.0, 692.0)
         else:
             p.pos.x = clampf(p.pos.x, ARENA.position.x + 26.0, ARENA.end.x - 26.0)
             p.pos.y = clampf(p.pos.y, ARENA.position.y + 26.0, ARENA.end.y - 26.0)
@@ -711,7 +723,11 @@ func _resolve_player_contacts() -> void:
                 var overlap := PLAYER_RADIUS * 2.0 - distance
                 a.pos -= normal * overlap * 0.5
                 b.pos += normal * overlap * 0.5
-                if mode == Mode.CROWN and tag_lock <= 0.0:
+                if mode == Mode.BUMPER_RING:
+                    var impact := maxf(150.0, (a.vel - b.vel).length() * 0.7)
+                    a.vel -= normal * impact / float(a.character.weight)
+                    b.vel += normal * impact / float(b.character.weight)
+                elif mode == Mode.CROWN and tag_lock <= 0.0:
                     if crown_holder == i:
                         crown_holder = j
                         tag_lock = 0.5
@@ -828,6 +844,22 @@ func _update_crown(delta: float) -> void:
         else:
             _check_match_end()
 
+func _update_bumper_ring(delta: float) -> void:
+    match_time -= delta
+    bumper_ring_radius = maxf(168.0, 245.0 - elapsed * 1.65)
+    for i in range(players.size()):
+        var p: Dictionary = players[i]
+        if not p.alive:
+            continue
+        if p.pos.distance_to(Vector2(640.0, 360.0)) > bumper_ring_radius + PLAYER_RADIUS * 0.35:
+            p.alive = false
+            players[i] = p
+            if not elimination_order.has(i):
+                elimination_order.append(i)
+            _trigger_haptic(40)
+            banner = "%s knocked out!" % p.name
+            banner_time = 0.65
+
 func _update_mirror_tug(delta: float) -> void:
     # Players push the shared core by running into it; damping keeps the contest readable.
     for i in range(players.size()):
@@ -873,8 +905,15 @@ func _check_match_end() -> void:
         return
     if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
         return
-    if mode == Mode.METEOR:
+    if mode == Mode.METEOR or mode == Mode.BUMPER_RING:
         if match_time <= 0.0:
+            if mode == Mode.BUMPER_RING:
+                var survivors := _alive_indices()
+                if survivors.size() > 0:
+                    _finish_match("%s wins the ring!" % players[survivors[0]].name)
+                else:
+                    _finish_match("The ring is empty — draw!")
+                return
             var best_index := 0
             for i in range(1, players.size()):
                 if players[i].score > players[best_index].score:
@@ -1088,7 +1127,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1098,6 +1137,8 @@ func _update_hud() -> void:
         sub_hud.text = "Time %02d  |  %s" % [ceili(maxf(0.0, match_time)), "     ".join(player_lines)]
     elif mode == Mode.CROWN:
         sub_hud.text = "Fuse %.1fs  |  Crown P%d  |  %s" % [maxf(0.0, crown_fuse), crown_holder + 1, "     ".join(player_lines)]
+    elif mode == Mode.BUMPER_RING:
+        sub_hud.text = "Ring radius %d  |  Time %02d  |  Stay inside!" % [roundi(bumper_ring_radius), ceili(maxf(0.0, match_time))]
     elif mode == Mode.MIRROR_TUG:
         sub_hud.text = "Push the core to either goal line."
     elif mode == Mode.TWIN_SWITCH:
@@ -1133,6 +1174,9 @@ func _draw() -> void:
             else:
                 draw_circle(obj.pos, 21.0, Color("#e36b46"))
                 draw_circle(obj.pos + Vector2(-5, -6), 7.0, Color("#ffb45b"))
+    elif mode == Mode.BUMPER_RING:
+        draw_arc(Vector2(640.0, 360.0), bumper_ring_radius, 0.0, TAU, 96, Color("#ffe08a"), 7.0)
+        draw_circle(Vector2(640.0, 360.0), 5.0, Color("#ffe08a"))
     elif mode == Mode.CROWN:
         if crown_holder < players.size() and players[crown_holder].alive:
             var crown_pos: Vector2 = players[crown_holder].pos + Vector2(0, -48)
