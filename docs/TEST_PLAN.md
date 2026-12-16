@@ -30,3 +30,11 @@
 - [ ] Eliminated players cannot move or receive points.
 - [ ] Check four simultaneous keyboard players.
 - [ ] Run project in Godot and record parser/runtime errors before calling this stage verified.
+
+
+## Android multi-touch (pending physical-device test)
+- [ ] Four joystick corners respond independently.
+- [ ] Each finger remains assigned to its original player until release.
+- [ ] Ability buttons work while other players move.
+- [ ] Test two, three, and four simultaneous fingers.
+- [ ] Confirm safe-area and screen-cutout behavior.
