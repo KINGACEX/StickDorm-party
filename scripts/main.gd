@@ -1578,7 +1578,7 @@ func _players_tied(a: int, b: int) -> bool:
             if match_time <= 0.0:
                 return not bool(players[a].is_ghost) and not bool(players[b].is_ghost)
             return false
-        Mode.METEOR, Mode.RELAY_CRATE:
+        Mode.METEOR, Mode.RELAY_CRATE, Mode.GEM_HOARD:
             return int(players[a].score) == int(players[b].score)
         Mode.COLOR_PAD_FREEZE:
             return players[a].alive == players[b].alive and int(players[a].score) == int(players[b].score) and int(players[a].pad_misses) == int(players[b].pad_misses)
