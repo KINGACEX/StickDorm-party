@@ -181,15 +181,14 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventJoypadButton and event.pressed and screen == Screen.PLAYING:
         var player_index := _joypad_player_index(event.device)
-        if player_index >= 0 and event.button_index == JOY_BUTTON_X:
+        if player_index >= 0 and input_router.is_ability_joypad_button(event.button_index):
             ability_taps[player_index] = true
         elif event.button_index == JOY_BUTTON_START:
             _show_pause()
     if event is InputEventKey and event.pressed and not event.echo:
-        var ability_keys := [KEY_V, KEY_CTRL, KEY_U, KEY_R]
-        for i in range(ability_keys.size()):
-            if event.keycode == ability_keys[i]:
-                ability_taps[i] = true
+        var ability_player := input_router.ability_player_for_key(event.keycode)
+        if ability_player >= 0 and ability_player < selected_players:
+            ability_taps[ability_player] = true
         if event.keycode == KEY_ESCAPE and screen == Screen.PLAYING:
             _show_pause()
         elif event.keycode == KEY_ENTER and screen == Screen.RESULTS:
