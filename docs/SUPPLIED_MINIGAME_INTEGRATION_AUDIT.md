@@ -12,7 +12,7 @@ Integration will therefore be incremental: preserve the current build, implement
 - `project.godot` targets Godot 4.3 and has no `GameManager` autoload.
 - The current controller is a dictionary-based player simulation in `main.gd`; there is no `PartyPlayer.tscn` or `party_player.gd`.
 - Touch input is handled directly by `main.gd`; `FourPlayerCornerTouchController` is not present.
-- Only three playable modes are currently wired into the menu and draw/update loop.
+- Five party modes and two duel modes are currently wired into the menu and draw/update loop.
 - The supplied scene paths for the ten party games and four duels do not exist yet.
 
 ## Important corrections before using the supplied code
@@ -48,7 +48,7 @@ Integration will therefore be incremental: preserve the current build, implement
 3. Wall Bounce Volley
 4. Shockwave Stand-Off
 
-The current playable roster contains six of the fourteen supplied concepts: four party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, and Bumper Ring Push) plus two duels (Mirror Tug and Twin Switch Sprint). Eight concepts remain unimplemented: six additional party modes and two duels. The current game also includes a three-round Party Cup, a ranked results screen, player cosmetics, and initial Android platform handling.
+The current playable roster contains seven of the fourteen supplied concepts: five party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, Bumper Ring Push, and Relay Crate Rush) plus two duels (Mirror Tug and Twin Switch Sprint). Seven concepts remain unimplemented: five additional party modes and two duels. The current game also includes a three-round Party Cup, a ranked results screen, player cosmetics, and initial Android platform handling.
 
 ## Integration sequence
 
@@ -56,6 +56,7 @@ The current playable roster contains six of the fourteen supplied concepts: four
 - [ ] Add a dedicated two-player duel selection path without changing four-player Party Cup behavior.
 - [x] Implement Mirror Tug in the existing controller architecture as the first duel vertical slice.
 - [x] Implement Twin Switch Sprint in the existing controller architecture; physical scoring/reset tests remain pending.
+- [x] Add Relay Crate Rush as the second additional party mode; gameplay acceptance and physical QA remain pending.
 - [ ] Add remaining party modes in small batches, with a dedicated test for every mode.
 - [ ] Extract a shared player controller and input adapter only after parity with the current keyboard, touch, and gamepad controls is demonstrated.
 - [ ] Move to scene-based rotation only when every roster entry has a valid scene and automated smoke test.
