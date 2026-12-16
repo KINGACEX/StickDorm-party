@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, GEM_HOARD, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -43,6 +43,7 @@ var ghost_escape_time := 65.0
 var laser_angle := 0.0
 var laser_speed := 0.82
 var laser_hits_to_eliminate := 3
+var gem_spawn_clock := 0.35
 var match_points := [0, 0, 0, 0]
 const COLOR_PAD_POSITIONS := [Vector2(400, 235), Vector2(880, 235), Vector2(400, 485), Vector2(880, 485)]
 const COLOR_PAD_COLORS := [Color("#f05b67"), Color("#4aa3ff"), Color("#58c98b"), Color("#f0c45b")]
@@ -136,6 +137,8 @@ func _process(delta: float) -> void:
                 _update_ghost_tag(delta)
             Mode.LASER_SWEEPER_HOP:
                 _update_laser_sweeper_hop(delta)
+            Mode.GEM_HOARD:
+                _update_gem_hoard(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -354,6 +357,7 @@ func _show_menu() -> void:
     _add_game_button(box, "COLOR PAD FREEZE  ·  Find the called colour", Mode.COLOR_PAD_FREEZE)
     _add_game_button(box, "GHOST TAG  ·  Run, chase and infect", Mode.GHOST_TAG)
     _add_game_button(box, "LASER SWEEPER HOP  ·  Time your jumps", Mode.LASER_SWEEPER_HOP)
+    _add_game_button(box, "GEM HOARD SCRAMBLE  ·  Collect the treasure", Mode.GEM_HOARD)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -527,6 +531,7 @@ func _start_game(game_mode: Mode) -> void:
     ghost_order.clear()
     ghost_escape_time = 65.0
     laser_angle = rng.randf_range(0.0, TAU)
+    gem_spawn_clock = 0.35
     match_points = [0, 0, 0, 0]
     tag_lock = 0.0
     crown_pending = false
@@ -575,6 +580,10 @@ func _start_game(game_mode: Mode) -> void:
     elif mode == Mode.LASER_SWEEPER_HOP:
         match_time = 60.0
         laser_angle = rng.randf_range(0.0, TAU)
+        for i in range(players.size()):
+            players[i].pos = SPAWNS[i]
+    elif mode == Mode.GEM_HOARD:
+        match_time = 60.0
         for i in range(players.size()):
             players[i].pos = SPAWNS[i]
     elif mode == Mode.MIRROR_TUG:
@@ -1172,6 +1181,40 @@ func _update_ghost_tag(delta: float) -> void:
     elif match_time <= 0.0:
         _finish_match("The runners escaped the ghost outbreak!")
 
+func _update_gem_hoard(delta: float) -> void:
+    match_time -= delta
+    gem_spawn_clock -= delta
+    if gem_spawn_clock <= 0.0 and objects.size() < 14:
+        gem_spawn_clock = rng.randf_range(0.55, 0.9)
+        var golden := rng.randf() < 0.18
+        objects.append({
+            "type": "gold_gem" if golden else "gem",
+            "pos": Vector2(
+                rng.randf_range(ARENA.position.x + 34.0, ARENA.end.x - 34.0),
+                rng.randf_range(ARENA.position.y + 34.0, ARENA.end.y - 34.0)
+            ),
+            "phase": rng.randf_range(0.0, TAU)
+        })
+    for gem_index in range(objects.size() - 1, -1, -1):
+        var gem: Dictionary = objects[gem_index]
+        gem.phase = float(gem.phase) + delta * 3.0
+        var collected := false
+        for player_index in range(players.size()):
+            if not players[player_index].alive:
+                continue
+            if players[player_index].pos.distance_to(gem.pos) <= 38.0:
+                var value := 3 if gem.type == "gold_gem" else 1
+                players[player_index].score = int(players[player_index].score) + value
+                banner = "P%d FOUND %s GEM! +%d" % [player_index + 1, "GOLDEN" if value == 3 else "A", value]
+                banner_time = 0.65
+                _trigger_haptic(18 if value == 1 else 32)
+                collected = true
+                break
+        if collected:
+            objects.remove_at(gem_index)
+        else:
+            objects[gem_index] = gem
+
 func _update_laser_sweeper_hop(delta: float) -> void:
     match_time -= delta
     laser_angle = fposmod(laser_angle + laser_speed * delta, TAU)
@@ -1246,6 +1289,14 @@ func _check_match_end() -> void:
     if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
         return
     if mode == Mode.GHOST_TAG:
+        return
+    if mode == Mode.GEM_HOARD:
+        if match_time <= 0.0:
+            var gem_winner := 0
+            for i in range(1, players.size()):
+                if int(players[i].score) > int(players[gem_winner].score):
+                    gem_winner = i
+            _finish_match("%s wins Gem Hoard Scramble with %d gems points!" % [players[gem_winner].name, players[gem_winner].score])
         return
     if mode == Mode.LASER_SWEEPER_HOP:
         var laser_survivors := _alive_indices()
@@ -1372,6 +1423,8 @@ func _finish_match(message: String) -> void:
             detail = "%d stars" % int(p.score)
         elif mode == Mode.RELAY_CRATE:
             detail = "%d deliveries" % int(p.score)
+        elif mode == Mode.GEM_HOARD:
+            detail = "%d gem points" % int(p.score)
         elif mode == Mode.RICOCHET_DODGE:
             detail = "%d/3 hits" % int(p.hits)
         elif mode == Mode.COLOR_PAD_FREEZE:
@@ -1380,6 +1433,8 @@ func _finish_match(message: String) -> void:
             detail = "Ghost" if bool(p.is_ghost) else "Escaped"
         elif mode == Mode.LASER_SWEEPER_HOP:
             detail = "%d/%d hits" % [int(p.laser_hits), laser_hits_to_eliminate]
+        elif mode == Mode.GEM_HOARD:
+            detail = "%d gem points" % int(p.score)
         else:
             detail = "Survived" if p.alive else "Eliminated"
         points_label.text = ("%d CUP PTS (+%d)" % [int(cup_points[player_index]), int(match_points[player_index])]) if cup_active else ("%d MATCH PTS" % int(match_points[player_index]))
@@ -1480,7 +1535,7 @@ func _get_results_ranking() -> Array[int]:
                 return a < b
             return int(players[a].hits) < int(players[b].hits)
         )
-    elif mode == Mode.METEOR or mode == Mode.RELAY_CRATE:
+    elif mode == Mode.METEOR or mode == Mode.RELAY_CRATE or mode == Mode.GEM_HOARD:
         ranking.sort_custom(func(a: int, b: int) -> bool:
             if int(players[a].score) == int(players[b].score):
                 return a < b
@@ -1603,7 +1658,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "GEM HOARD SCRAMBLE", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1617,6 +1672,8 @@ func _update_hud() -> void:
         sub_hud.text = "Ring radius %d  |  Time %02d  |  Stay inside!" % [roundi(bumper_ring_radius), ceili(maxf(0.0, match_time))]
     elif mode == Mode.RELAY_CRATE:
         sub_hud.text = "Deliveries: " + "  |  ".join(player_lines) + "  |  Time %02d" % ceili(maxf(0.0, match_time))
+    elif mode == Mode.GEM_HOARD:
+        sub_hud.text = "COLLECT GEMS  ·  GOLD = 3 POINTS  ·  %02d s  ·  " % ceili(maxf(0.0, match_time)) + "   ".join(player_lines)
     elif mode == Mode.LASER_SWEEPER_HOP:
         var laser_lines: Array[String] = []
         for i in range(players.size()):
@@ -1675,6 +1732,15 @@ func _draw() -> void:
     elif mode == Mode.BUMPER_RING:
         draw_arc(Vector2(640.0, 360.0), bumper_ring_radius, 0.0, TAU, 96, Color("#ffe08a"), 7.0)
         draw_circle(Vector2(640.0, 360.0), 5.0, Color("#ffe08a"))
+    elif mode == Mode.GEM_HOARD:
+        for gem in objects:
+            var gem_pos: Vector2 = gem.pos + Vector2(0.0, sin(float(gem.phase)) * 4.0)
+            if gem.type == "gold_gem":
+                draw_colored_polygon(PackedVector2Array([gem_pos + Vector2(0, -17), gem_pos + Vector2(13, 0), gem_pos + Vector2(0, 17), gem_pos + Vector2(-13, 0)]), Color("#ffd34e"))
+                draw_arc(gem_pos, 19.0, 0.0, TAU, 24, Color("#fff2a8"), 3.0)
+            else:
+                draw_colored_polygon(PackedVector2Array([gem_pos + Vector2(0, -14), gem_pos + Vector2(11, -4), gem_pos + Vector2(7, 12), gem_pos + Vector2(-7, 12), gem_pos + Vector2(-11, -4)]), Color("#62e6d2"))
+                draw_arc(gem_pos, 15.0, 0.0, TAU, 20, Color("#d2fff5"), 2.0)
     elif mode == Mode.LASER_SWEEPER_HOP:
         var laser_centre := Vector2(640.0, 360.0)
         var laser_direction := Vector2(cos(laser_angle), sin(laser_angle))
