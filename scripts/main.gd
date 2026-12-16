@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -34,6 +34,12 @@ var crown_pending := false
 var bumper_ring_radius := 245.0
 var relay_spawn_clock := 0.0
 var ricochet_spawn_clock := 0.8
+var color_pad_timer := 4.0
+var color_pad_target := 0
+var color_pad_round := 0
+const COLOR_PAD_POSITIONS := [Vector2(400, 235), Vector2(880, 235), Vector2(400, 485), Vector2(880, 485)]
+const COLOR_PAD_COLORS := [Color("#f05b67"), Color("#4aa3ff"), Color("#58c98b"), Color("#f0c45b")]
+const COLOR_PAD_NAMES := ["RED", "BLUE", "GREEN", "YELLOW"]
 var relay_goal_positions := [Vector2(205, 155), Vector2(1075, 155), Vector2(205, 565), Vector2(1075, 565)]
 var banner := ""
 var banner_time := 0.0
@@ -117,6 +123,8 @@ func _process(delta: float) -> void:
                 _update_relay_crate(delta)
             Mode.RICOCHET_DODGE:
                 _update_ricochet_dodge(delta)
+            Mode.COLOR_PAD_FREEZE:
+                _update_color_pad_freeze(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -332,6 +340,7 @@ func _show_menu() -> void:
     _add_game_button(box, "BUMPER RING PUSH  ·  Knock rivals out", Mode.BUMPER_RING)
     _add_game_button(box, "RELAY CRATE RUSH  ·  Collect and deliver", Mode.RELAY_CRATE)
     _add_game_button(box, "RICOCHET DODGE  ·  Survive the bouncing discs", Mode.RICOCHET_DODGE)
+    _add_game_button(box, "COLOR PAD FREEZE  ·  Find the called colour", Mode.COLOR_PAD_FREEZE)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -498,6 +507,9 @@ func _start_game(game_mode: Mode) -> void:
     bumper_ring_radius = 245.0
     relay_spawn_clock = 0.8
     ricochet_spawn_clock = 0.8
+    color_pad_timer = 4.0
+    color_pad_target = 0
+    color_pad_round = 0
     tag_lock = 0.0
     crown_pending = false
     elimination_order.clear()
@@ -529,6 +541,11 @@ func _start_game(game_mode: Mode) -> void:
         match_time = 50.0
         for i in range(players.size()):
             players[i].pos = SPAWNS[i]
+    elif mode == Mode.COLOR_PAD_FREEZE:
+        match_time = 48.0
+        color_pad_timer = 4.0
+        color_pad_round = 1
+        color_pad_target = rng.randi_range(0, COLOR_PAD_POSITIONS.size() - 1)
     elif mode == Mode.MIRROR_TUG:
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
@@ -557,7 +574,8 @@ func _create_players() -> void:
             "last_tile": -1,
             "carrying": false,
             "hits": 0,
-            "hit_lock": 0.0
+            "hit_lock": 0.0,
+            "pad_misses": 0
         })
 
 func _create_rooftop() -> void:
@@ -1004,6 +1022,39 @@ func _update_ricochet_dodge(delta: float) -> void:
         p.hit_lock = maxf(0.0, float(p.hit_lock) - delta)
         players[i] = p
 
+func _update_color_pad_freeze(delta: float) -> void:
+    match_time -= delta
+    color_pad_timer -= delta
+    if color_pad_timer > 0.0:
+        return
+
+    var safe_count := 0
+    var target_position: Vector2 = COLOR_PAD_POSITIONS[color_pad_target]
+    for player_index in range(players.size()):
+        var p: Dictionary = players[player_index]
+        if not p.alive:
+            continue
+        if p.pos.distance_to(target_position) <= 78.0:
+            p.score = int(p.score) + 1
+            safe_count += 1
+        else:
+            p.pad_misses = int(p.pad_misses) + 1
+            p.stun = 0.45
+            if int(p.pad_misses) >= 3:
+                p.alive = false
+                if not elimination_order.has(player_index):
+                    elimination_order.append(player_index)
+        players[player_index] = p
+
+    banner = "%s PAD — %d PLAYERS SAFE" % [COLOR_PAD_NAMES[color_pad_target], safe_count]
+    banner_time = 0.9
+    _trigger_haptic(25)
+    color_pad_round += 1
+    var previous_target := color_pad_target
+    while color_pad_target == previous_target:
+        color_pad_target = rng.randi_range(0, COLOR_PAD_POSITIONS.size() - 1)
+    color_pad_timer = 4.0
+
 func _update_mirror_tug(delta: float) -> void:
     # Players push the shared core by running into it; damping keeps the contest readable.
     for i in range(players.size()):
@@ -1048,6 +1099,17 @@ func _check_match_end() -> void:
     if screen != Screen.PLAYING:
         return
     if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
+        return
+    if mode == Mode.COLOR_PAD_FREEZE:
+        var pad_survivors := _alive_indices()
+        if pad_survivors.size() <= 1:
+            _finish_match("%s wins Color Pad Freeze!" % players[pad_survivors[0]].name if pad_survivors.size() == 1 else "Everyone missed the pads — draw!")
+        elif match_time <= 0.0:
+            var pad_winner: int = pad_survivors[0]
+            for player_index in pad_survivors:
+                if int(players[player_index].score) > int(players[pad_winner].score):
+                    pad_winner = player_index
+            _finish_match("%s wins with %d safe rounds!" % [players[pad_winner].name, players[pad_winner].score])
         return
     if mode == Mode.RICOCHET_DODGE:
         var survivors := _alive_indices()
@@ -1156,6 +1218,8 @@ func _finish_match(message: String) -> void:
             points_label.text = "%d DELIVERIES" % int(p.score)
         elif mode == Mode.RICOCHET_DODGE:
             points_label.text = "%d/3 HITS" % int(p.hits)
+        elif mode == Mode.COLOR_PAD_FREEZE:
+            points_label.text = "%d SAFE · %d MISSES" % [int(p.score), int(p.pad_misses)]
         else:
             points_label.text = "WINNER" if place == 0 else ("SURVIVED" if p.alive else "ELIMINATED")
         points_label.custom_minimum_size = Vector2(150, 36)
@@ -1198,6 +1262,14 @@ func _get_results_ranking() -> Array[int]:
             if int(cup_points[a]) == int(cup_points[b]):
                 return a < b
             return int(cup_points[a]) > int(cup_points[b])
+        )
+    elif mode == Mode.COLOR_PAD_FREEZE:
+        ranking.sort_custom(func(a: int, b: int) -> bool:
+            if players[a].alive != players[b].alive:
+                return players[a].alive
+            if int(players[a].score) == int(players[b].score):
+                return int(players[a].pad_misses) < int(players[b].pad_misses)
+            return int(players[a].score) > int(players[b].score)
         )
     elif mode == Mode.RICOCHET_DODGE:
         ranking.sort_custom(func(a: int, b: int) -> bool:
@@ -1310,7 +1382,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1324,6 +1396,11 @@ func _update_hud() -> void:
         sub_hud.text = "Ring radius %d  |  Time %02d  |  Stay inside!" % [roundi(bumper_ring_radius), ceili(maxf(0.0, match_time))]
     elif mode == Mode.RELAY_CRATE:
         sub_hud.text = "Deliveries: " + "  |  ".join(player_lines) + "  |  Time %02d" % ceili(maxf(0.0, match_time))
+    elif mode == Mode.COLOR_PAD_FREEZE:
+        var pad_lines: Array[String] = []
+        for i in range(players.size()):
+            pad_lines.append("P%d %d pts · %d misses" % [i + 1, players[i].score, players[i].pad_misses])
+        sub_hud.text = "GET TO %s  |  %.1fs  |  %s" % [COLOR_PAD_NAMES[color_pad_target], maxf(0.0, color_pad_timer), "   ".join(pad_lines)]
     elif mode == Mode.RICOCHET_DODGE:
         var hit_lines: Array[String] = []
         for i in range(players.size()):
@@ -1367,6 +1444,15 @@ func _draw() -> void:
     elif mode == Mode.BUMPER_RING:
         draw_arc(Vector2(640.0, 360.0), bumper_ring_radius, 0.0, TAU, 96, Color("#ffe08a"), 7.0)
         draw_circle(Vector2(640.0, 360.0), 5.0, Color("#ffe08a"))
+    elif mode == Mode.COLOR_PAD_FREEZE:
+        for pad_index in range(COLOR_PAD_POSITIONS.size()):
+            var pad_position: Vector2 = COLOR_PAD_POSITIONS[pad_index]
+            var pad_color: Color = COLOR_PAD_COLORS[pad_index]
+            var active := pad_index == color_pad_target
+            draw_circle(pad_position, 58.0, Color(pad_color, 0.24 if active else 0.10))
+            draw_circle(pad_position, 43.0, pad_color if active else Color(pad_color, 0.58))
+            draw_arc(pad_position, 54.0, 0.0, TAU, 40, Color.WHITE if active else Color(1, 1, 1, 0.45), 5.0 if active else 2.0)
+            draw_string(ThemeDB.fallback_font, pad_position + Vector2(-34, 7), COLOR_PAD_NAMES[pad_index], HORIZONTAL_ALIGNMENT_LEFT, 72, 18, Color.WHITE)
     elif mode == Mode.RICOCHET_DODGE:
         for disc in objects:
             draw_circle(disc.pos, 18.0, Color("#e96b7b"))
