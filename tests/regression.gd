@@ -13,6 +13,7 @@ func _initialize() -> void:
 func _run() -> void:
     _test_input_resolution()
     _test_keyboard_layouts()
+    _test_ability_mappings()
     _test_touch_routing()
     _test_player_controller()
     _test_main_control_compatibility()
@@ -179,3 +180,21 @@ func _test_keyboard_layouts() -> void:
     _expect(router.keyboard_layout(2) == [KEY_J, KEY_L, KEY_I, KEY_K], "Player three must retain IJKL controls.")
     _expect(router.keyboard_layout(3) == [KEY_F, KEY_H, KEY_T, KEY_G], "Player four must retain TFGH controls.")
     _expect(router.keyboard_layout(-1).is_empty() and router.keyboard_layout(4).is_empty(), "Invalid player indices must not access keyboard layouts.")
+
+func _test_ability_mappings() -> void:
+    var router := InputRouter.new()
+    _expect(router.ability_player_for_key(KEY_V) == 0, "V must activate Player one's ability.")
+    _expect(router.ability_player_for_key(KEY_CTRL) == 1, "Right Ctrl must remain Player two's ability key.")
+    _expect(router.ability_player_for_key(KEY_U) == 2, "U must activate Player three's ability.")
+    _expect(router.ability_player_for_key(KEY_R) == 3, "R must activate Player four's ability.")
+    _expect(router.ability_player_for_key(KEY_SPACE) == -1, "Unmapped keys must not activate an ability.")
+    _expect(router.is_ability_joypad_button(JOY_BUTTON_X), "Gamepad X must remain the ability button.")
+    _expect(not router.is_ability_joypad_button(JOY_BUTTON_A), "Other gamepad buttons must not activate abilities.")
+    var sticks: Array[Vector2] = [Vector2(100, 100)]
+    var abilities: Array[Vector2] = [Vector2(220, 100)]
+    var touch := InputEventScreenTouch.new()
+    touch.index = 5
+    touch.position = Vector2(100, 100)
+    touch.pressed = true
+    _expect(router.handle_touch_event(touch, 4, sticks, abilities) == -1, "Touch routing must safely clamp to the supplied player-position arrays.")
+    _expect(router.touch_pointer_ids[0] == 5, "A valid player slot must still receive a touch when fewer position slots are supplied.")
