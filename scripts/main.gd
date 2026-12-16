@@ -51,6 +51,7 @@ var duel_volley_points := [0, 0]
 var duel_volley_guard := [0.0, 0.0]
 var shockwave_points := [0, 0]
 var shockwave_radius := [0.0, 0.0]
+var shockwave_origin := [Vector2(430.0, 360.0), Vector2(850.0, 360.0)]
 var shockwave_time := [0.0, 0.0]
 var shockwave_hit := [false, false]
 var match_points := [0, 0, 0, 0]
@@ -559,6 +560,7 @@ func _start_game(game_mode: Mode) -> void:
     duel_volley_guard = [0.0, 0.0]
     shockwave_points = [0, 0]
     shockwave_radius = [0.0, 0.0]
+    shockwave_origin = [Vector2(430.0, 360.0), Vector2(850.0, 360.0)]
     shockwave_time = [0.0, 0.0]
     shockwave_hit = [false, false]
     match_points = [0, 0, 0, 0]
@@ -637,6 +639,7 @@ func _start_game(game_mode: Mode) -> void:
         players[1].pos = Vector2(850.0, 360.0)
         shockwave_points = [0, 0]
         shockwave_radius = [0.0, 0.0]
+        shockwave_origin = [Vector2(430.0, 360.0), Vector2(850.0, 360.0)]
         shockwave_time = [0.0, 0.0]
         shockwave_hit = [false, false]
     elif mode == Mode.MIRROR_TUG:
@@ -825,6 +828,7 @@ func _use_ability(player_index: int) -> void:
     if mode == Mode.SHOCKWAVE_STAND_OFF:
         p.ability_cd = 2.2
         shockwave_radius[player_index] = 0.0
+        shockwave_origin[player_index] = p.pos
         shockwave_time[player_index] = 0.58
         shockwave_hit[player_index] = false
         players[player_index] = p
@@ -1384,7 +1388,7 @@ func _update_shockwave_stand_off(delta: float) -> void:
         shockwave_radius[attacker] += 900.0 * delta
         var target := 1 - attacker
         if not shockwave_hit[attacker]:
-            var distance: float = players[attacker].pos.distance_to(players[target].pos)
+            var distance: float = shockwave_origin[attacker].distance_to(players[target].pos)
             if absf(distance - shockwave_radius[attacker]) <= 34.0:
                 var push_direction: Vector2 = (players[target].pos - players[attacker].pos).normalized()
                 if push_direction == Vector2.ZERO:
@@ -1420,6 +1424,7 @@ func _update_shockwave_stand_off(delta: float) -> void:
             players[i].vel = Vector2.ZERO
             players[i].stun = 0.0
             shockwave_radius[i] = 0.0
+            shockwave_origin[i] = players[i].pos
             shockwave_time[i] = 0.0
             shockwave_hit[i] = false
 
@@ -2064,8 +2069,8 @@ func _draw() -> void:
     elif mode == Mode.SHOCKWAVE_STAND_OFF:
         for i in range(2):
             if shockwave_time[i] > 0.0:
-                draw_arc(players[i].pos, shockwave_radius[i], 0.0, TAU, 64, Color("#ffe08a"), 7.0)
-                draw_circle(players[i].pos, 10.0, Color("#fff0b0"))
+                draw_arc(shockwave_origin[i], shockwave_radius[i], 0.0, TAU, 64, Color("#ffe08a"), 7.0)
+                draw_circle(shockwave_origin[i], 10.0, Color("#fff0b0"))
         draw_arc(Vector2(640.0, 360.0), 235.0, 0.0, TAU, 80, Color(1, 1, 1, 0.16), 3.0)
     elif mode == Mode.WALL_BOUNCE_VOLLEY:
         draw_line(Vector2(640.0, ARENA.position.y), Vector2(640.0, ARENA.end.y), Color(1, 1, 1, 0.18), 3.0)
