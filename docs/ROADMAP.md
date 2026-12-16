@@ -11,8 +11,12 @@
 - [x] Fourth additional party mode: Color Pad Freeze.
 - [x] Add original Ghost Tag infection-survival mode with runner escape and ghost attack abilities.
 - [x] Add Laser Sweeper Hop with a rotating beam, timed hop ability, and hit-based elimination.
+- [x] Complete all fourteen supplied minigame concepts with Gem Hoard Scramble, Ghost Lantern Tag, Wall Bounce Volley, and Shockwave Stand-Off.
+- [x] Enforce exactly two players for all duel modes.
+- [x] Add tie-aware 3–2–1–0 placement scoring across the expanded roster.
 - [x] Shared-screen player movement and basic HUD.
-- [ ] Open and validate in Godot 4.x; resolve parser/runtime issues.
+- [ ] Complete headless CI validation for the final expanded roster and resolve any parser/runtime issues.
+- [ ] Run every mode through manual gameplay acceptance on desktop and Android.
 
 ## Stage 2 — Reusable architecture
 - [ ] Split player controller, input router, lobby, game manager, and minigame rules into independent scripts/scenes.
