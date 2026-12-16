@@ -70,6 +70,15 @@
 - [ ] Players tied for third each receive 1 point; the remaining player receives 0.
 - [ ] Party Cup adds each round's placement points to cumulative totals and correctly rolls back points when a completed round is restarted.
 
+## Laser Sweeper Hop
+- [ ] Confirm the mode is selectable with 2, 3, and 4 players.
+- [ ] The rotating laser beam visibly sweeps across the arena.
+- [ ] Pressing the ability button triggers a short hop window with a visible indicator and cooldown.
+- [ ] Contact with the active beam outside the hop window adds one hit and brief hit protection.
+- [ ] Three hits eliminate a player; eliminated players cannot be hit again.
+- [ ] The last survivor wins, or at 60 seconds surviving players rank by fewest hits; ties share placement points.
+- [ ] Restarting resets beam angle, player hits, hop timers, hit locks, and elimination order.
+
 ## Two-player duels
 - [ ] Select two players and verify the duel section appears in the lobby.
 - [ ] Mirror Tug: push the core to each goal and verify the correct player wins.
