@@ -34,7 +34,7 @@ func _test_input_resolution() -> void:
     var router := InputRouter.new()
     _expect(_near_vector(router.resolve_direction(Vector2.LEFT, Vector2.RIGHT, Vector2.UP), Vector2.LEFT), "Keyboard must retain priority over gamepad and touch.")
     _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2(0.1, 0.0), Vector2.DOWN), Vector2.DOWN), "Gamepad drift below the 0.22 dead zone must fall through to touch.")
-    _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2(0.22, 0.0), Vector2.DOWN), Vector2(0.22, 0.0)), "Gamepad input above the dead-zone threshold must remain active.")
+    _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2(0.22, 0.0), Vector2.DOWN), Vector2(0.22, 0.0)), "Gamepad input at the dead-zone threshold must remain active.")
     _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2(0.8, 0.8), Vector2.DOWN), Vector2(0.7071068, 0.7071068)), "Gamepad diagonals must remain normalized.")
     _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2.ZERO, Vector2(0.8, 0.8)), Vector2(0.7071068, 0.7071068)), "Touch diagonals must remain normalized.")
     _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO), Vector2.ZERO), "No input must resolve to zero.")
