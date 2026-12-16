@@ -545,11 +545,39 @@ func _touch_slot(player_index: int) -> int:
     # In a two-player match, place P2 diagonally opposite P1 for better reach.
     return 3 if selected_players == 2 and player_index == 1 else player_index
 
+func _get_touch_safe_rect() -> Rect2:
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform and platform.has_method("get_safe_area_rect"):
+        return platform.get_safe_area_rect(Vector2(1280.0, 720.0), 22.0)
+    return Rect2(Vector2.ZERO, Vector2(1280.0, 720.0))
+
 func _touch_stick_position(player_index: int) -> Vector2:
-    return TOUCH_STICKS[_touch_slot(player_index)]
+    var safe := _get_touch_safe_rect()
+    var slot := _touch_slot(player_index)
+    var inset := Vector2(105.0, 112.0)
+    match slot:
+        0:
+            return safe.position + Vector2(inset.x, safe.size.y - inset.y)
+        1:
+            return safe.end - inset
+        2:
+            return safe.position + inset
+        _:
+            return safe.end - Vector2(inset.x, safe.size.y - inset.y)
 
 func _touch_ability_position(player_index: int) -> Vector2:
-    return TOUCH_ABILITIES[_touch_slot(player_index)]
+    var safe := _get_touch_safe_rect()
+    var slot := _touch_slot(player_index)
+    var inset := Vector2(265.0, 112.0)
+    match slot:
+        0:
+            return safe.position + Vector2(inset.x, safe.size.y - inset.y)
+        1:
+            return safe.end - inset
+        2:
+            return safe.position + inset
+        _:
+            return safe.end - Vector2(inset.x, safe.size.y - inset.y)
 
 func _joypad_player_index(device_id: int) -> int:
     var connected := Input.get_connected_joypads()
