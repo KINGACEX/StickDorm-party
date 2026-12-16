@@ -24,6 +24,13 @@
 - [ ] Fuse expiry eliminates its holder.
 - [ ] Last survivor wins.
 
+## Two-player duels
+- [ ] Select two players and verify the duel section appears in the lobby.
+- [ ] Mirror Tug: push the core to each goal and verify the correct player wins.
+- [ ] Twin Switch Sprint: each player must touch five sequential switches to win.
+- [ ] Confirm duel state resets when returning to the menu and starting again.
+- [ ] Confirm duel buttons are not shown for three- or four-player selections.
+
 ## Party Cup
 - [ ] Start a cup with 2, 3, and 4 players.
 - [ ] Confirm the cup rotates Rooftop → Meteor Catch → Hot Potato Crown.
