@@ -1057,6 +1057,8 @@ func _finish_match(message: String) -> void:
             points_label.text = "%d CUP PTS" % int(cup_points[player_index])
         elif mode == Mode.METEOR:
             points_label.text = "%d STARS" % int(p.score)
+        elif mode == Mode.RELAY_CRATE:
+            points_label.text = "%d DELIVERIES" % int(p.score)
         else:
             points_label.text = "WINNER" if place == 0 else ("SURVIVED" if p.alive else "ELIMINATED")
         points_label.custom_minimum_size = Vector2(150, 36)
