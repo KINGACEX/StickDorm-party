@@ -48,14 +48,14 @@ Integration will therefore be incremental: preserve the current build, implement
 3. Wall Bounce Volley
 4. Shockwave Stand-Off
 
-The existing three modes remain the stable baseline while the remaining modes are added.
+The existing three modes remain the stable baseline. Mirror Tug and Twin Switch Sprint are now selectable for two-player matches. The remaining twelve supplied modes are not yet implemented.
 
 ## Integration sequence
 
 - [ ] Define a shared mode contract: setup, update, draw, timer policy, finish condition, result ranking, and reset.
 - [ ] Add a dedicated two-player duel selection path without changing four-player Party Cup behavior.
-- [ ] Implement Mirror Tug in the existing controller architecture as the first duel vertical slice.
-- [ ] Implement Twin Switch Sprint and test two-player scoring and reset.
+- [x] Implement Mirror Tug in the existing controller architecture as the first duel vertical slice.
+- [x] Implement Twin Switch Sprint in the existing controller architecture; physical scoring/reset tests remain pending.
 - [ ] Add remaining party modes in small batches, with a dedicated test for every mode.
 - [ ] Extract a shared player controller and input adapter only after parity with the current keyboard, touch, and gamepad controls is demonstrated.
 - [ ] Move to scene-based rotation only when every roster entry has a valid scene and automated smoke test.
