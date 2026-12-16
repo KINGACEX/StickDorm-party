@@ -3,8 +3,11 @@ extends Node
 signal android_back_pressed
 
 func _ready() -> void:
+    set_keep_screen_on(false)
+
+func set_keep_screen_on(enabled: bool) -> void:
     if OS.has_feature("android"):
-        DisplayServer.screen_set_keep_on(true)
+        DisplayServer.screen_set_keep_on(enabled)
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_GO_BACK_REQUEST:
