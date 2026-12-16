@@ -64,7 +64,7 @@
 - [ ] Restarting resets infection state, conversion order, ability cooldowns, and timer.
 
 ## Placement points and ties
-- [ ] Every minigame awards 3 points for first, 2 for second, 1 for third, and 0 for fourth.
+- [ ] Every minigame awards 3 points for first, 2 for second, 1 for third, and 0 for last; in two- and three-player matches, the last player still receives 0.
 - [ ] Players tied for first each receive 3 points; the next awarded position is third place (1 point).
 - [ ] Players tied for second each receive 2 points; the next player receives fourth-place points (0).
 - [ ] Players tied for third each receive 1 point; the remaining player receives 0.
