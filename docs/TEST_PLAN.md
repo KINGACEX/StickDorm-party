@@ -46,6 +46,14 @@
 - [ ] The last survivor wins, or the 50-second timer ranks remaining players by fewest hits.
 - [ ] Restarting resets discs, hit counts, hit locks, eliminations, and timer.
 
+## Color Pad Freeze
+- [ ] Confirm the mode is selectable with 2, 3, and 4 players.
+- [ ] One of four colour pads is clearly highlighted as the called target.
+- [ ] Players within the target pad zone when the four-second call expires earn one safe-round point.
+- [ ] Players outside the target zone receive one miss; three misses eliminate them.
+- [ ] The target changes between calls, the timer ends after 48 seconds, and the winner is ranked by safe rounds.
+- [ ] Restarting resets the target, countdown, scores, misses, and elimination order.
+
 ## Two-player duels
 - [ ] Select two players and verify the duel section appears in the lobby.
 - [ ] Mirror Tug: push the core to each goal and verify the correct player wins.
