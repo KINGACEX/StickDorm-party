@@ -25,7 +25,10 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 | P3 | IJKL | U |
 | P4 | TFGH | R |
 
-Escape opens the pause menu during a match. Resume, restart the round, or return to the menu from there. The results screen offers Play Again and Back to Menu. Enter also returns from results.
+Escape or a connected controller's Start button opens the pause menu during a match. On touchscreen devices, use the on-screen Pause button. Resume, restart the round, or return to the menu from there. The results screen offers Play Again and Back to Menu. Enter also returns from results.
+
+## Gamepad controls
+The first connected controllers are assigned to players in connection order. Use the left stick to move and the X button to activate the character ability. Start opens the pause menu. Controller hot-plug reassignment and per-player remapping are not yet implemented.
 
 ## Project status
 This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller assignment, audio, character animations, tournament progression, save data, Android export presets, safe-area adaptation, and physical-device QA remain to be implemented. The project has not yet been verified by running it in the Godot editor.
