@@ -1,0 +1,31 @@
+# Android Build and Device Test Notes
+
+## Current state
+The game project is configured for landscape orientation and includes an initial four-zone multi-touch control implementation. It has not yet been exported or tested on a physical Android device.
+
+## Build preparation
+1. Install a stable Godot 4 release compatible with the project.
+2. Install the Android SDK and JDK versions recommended by that Godot release.
+3. In Godot Editor Settings, configure the Android SDK path and Java SDK path.
+4. Install the matching Godot export templates.
+5. Create an Android export preset and choose the required package identifier and signing settings.
+6. Export a debug APK for private device testing.
+
+Do not copy SDK/JDK version numbers from unrelated tutorials: use the versions supported by the exact Godot release selected for this project.
+
+## Touch controls
+Four joystick zones are placed at the screen corners. Four ability buttons sit inward from those corners. Each movement pointer is tracked independently, so one finger should not steal another player's active joystick.
+
+## Device validation
+- Test 1, 2, 3, and 4 player control configurations.
+- Confirm the phone reports enough simultaneous touch points for the selected player count.
+- Check that touch points remain assigned to the same player until release.
+- Check ability taps while other fingers are moving.
+- Test screen cutouts, safe areas, and different landscape aspect ratios.
+- Test with the device's actual touch hardware; emulator results are not sufficient.
+
+## Known limitations
+- Safe-area insets are not yet applied to the touch zones.
+- The current zones are fixed to the 1280x720 logical viewport.
+- No controller hot-plug/device assignment is implemented.
+- No APK build or physical-device test has been completed.
