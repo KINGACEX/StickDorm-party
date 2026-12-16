@@ -1,0 +1,589 @@
+extends Node2D
+
+const CharacterData = preload("res://scripts/character_data.gd")
+const ARENA := Rect2(150, 100, 980, 520)
+const PLAYER_RADIUS := 22.0
+const PLAYER_COLORS := [Color("#4aa3ff"), Color("#f05b67"), Color("#69c779"), Color("#f3c94d")]
+const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
+
+enum Mode { ROOFTOP, METEOR, CROWN }
+enum Screen { MENU, PLAYING, RESULTS }
+
+var screen := Screen.MENU
+var mode := Mode.ROOFTOP
+var selected_players := 4
+var players: Array[Dictionary] = []
+var tiles: Array[Dictionary] = []
+var objects: Array[Dictionary] = []
+var elapsed := 0.0
+var match_time := 45.0
+var spawn_clock := 0.0
+var crown_holder := 0
+var crown_fuse := 15.0
+var tag_lock := 0.0
+var crown_pending := false
+var banner := ""
+var banner_time := 0.0
+var result_text := ""
+var rng := RandomNumberGenerator.new()
+
+var ui_layer: CanvasLayer
+var menu_panel: PanelContainer
+var hud: Label
+var sub_hud: Label
+
+func _ready() -> void:
+    rng.randomize()
+    _build_ui()
+    _show_menu()
+
+func _process(delta: float) -> void:
+    if screen == Screen.PLAYING:
+        elapsed += delta
+        banner_time = maxf(0.0, banner_time - delta)
+        _update_players(delta)
+        _resolve_player_contacts()
+        match mode:
+            Mode.ROOFTOP:
+                _update_rooftop(delta)
+            Mode.METEOR:
+                _update_meteor(delta)
+            Mode.CROWN:
+                _update_crown(delta)
+        _check_match_end()
+        _update_hud()
+    queue_redraw()
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_ESCAPE and screen == Screen.PLAYING:
+            _reload_to_menu()
+        elif event.keycode == KEY_ENTER and screen == Screen.RESULTS:
+            _reload_to_menu()
+
+func _build_ui() -> void:
+    ui_layer = CanvasLayer.new()
+    add_child(ui_layer)
+
+    menu_panel = PanelContainer.new()
+    menu_panel.position = Vector2(350, 90)
+    menu_panel.size = Vector2(580, 540)
+    ui_layer.add_child(menu_panel)
+
+    hud = Label.new()
+    hud.position = Vector2(24, 14)
+    hud.add_theme_font_size_override("font_size", 23)
+    hud.add_theme_color_override("font_color", Color.WHITE)
+    ui_layer.add_child(hud)
+
+    sub_hud = Label.new()
+    sub_hud.position = Vector2(24, 52)
+    sub_hud.add_theme_font_size_override("font_size", 16)
+    sub_hud.add_theme_color_override("font_color", Color("#dce7f8"))
+    ui_layer.add_child(sub_hud)
+
+func _clear_panel() -> VBoxContainer:
+    for child in menu_panel.get_children():
+        child.queue_free()
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 12)
+    menu_panel.add_child(box)
+    return box
+
+func _show_menu() -> void:
+    screen = Screen.MENU
+    menu_panel.visible = true
+    hud.visible = false
+    sub_hud.visible = true
+    sub_hud.text = "Choose a player count and a mini-game."
+    var box := _clear_panel()
+
+    var title := Label.new()
+    title.text = "STICKDORM PARTY"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 36)
+    title.add_theme_color_override("font_color", Color("#ffe08a"))
+    box.add_child(title)
+
+    var subtitle := Label.new()
+    subtitle.text = "A colourful local multiplayer party collection"
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    box.add_child(subtitle)
+
+    var player_label := Label.new()
+    player_label.text = "PLAYERS"
+    player_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    box.add_child(player_label)
+
+    var row := HBoxContainer.new()
+    row.alignment = BoxContainer.ALIGNMENT_CENTER
+    box.add_child(row)
+    for count in [2, 3, 4]:
+        var count_button := Button.new()
+        count_button.text = "%d Players" % count
+        count_button.custom_minimum_size = Vector2(145, 44)
+        count_button.pressed.connect(_select_player_count.bind(count))
+        row.add_child(count_button)
+
+    var game_label := Label.new()
+    game_label.text = "SELECT A MINI-GAME"
+    game_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    box.add_child(game_label)
+
+    _add_game_button(box, "CRUMBLING ROOFTOP  ·  Survival", Mode.ROOFTOP)
+    _add_game_button(box, "METEOR CATCH  ·  Score attack", Mode.METEOR)
+    _add_game_button(box, "HOT POTATO CROWN  ·  Keep-away", Mode.CROWN)
+
+    var roster := Label.new()
+    roster.text = "Pip  ·  Bramble  ·  Zuzu  ·  Mochi"
+    roster.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    roster.add_theme_color_override("font_color", Color("#ffe08a"))
+    box.add_child(roster)
+
+    var controls := Label.new()
+    controls.text = "P1 WASD + V   P2 Arrows + Enter\nP3 IJKL + U   P4 TFGH + R"
+    controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    controls.add_theme_font_size_override("font_size", 13)
+    box.add_child(controls)
+
+func _add_game_button(parent: VBoxContainer, text_value: String, game_mode: Mode) -> void:
+    var button := Button.new()
+    button.text = text_value
+    button.custom_minimum_size = Vector2(0, 58)
+    button.add_theme_font_size_override("font_size", 17)
+    button.pressed.connect(_start_game.bind(game_mode))
+    parent.add_child(button)
+
+func _select_player_count(count: int) -> void:
+    selected_players = count
+    sub_hud.text = "%d players selected." % count
+
+func _reload_to_menu() -> void:
+    get_tree().reload_current_scene()
+
+func _start_game(game_mode: Mode) -> void:
+    mode = game_mode
+    screen = Screen.PLAYING
+    menu_panel.visible = false
+    hud.visible = true
+    sub_hud.visible = true
+    elapsed = 0.0
+    match_time = 45.0
+    spawn_clock = 0.4
+    crown_fuse = 15.0
+    tag_lock = 0.0
+    crown_pending = false
+    banner = "GET READY!"
+    banner_time = 1.2
+    result_text = ""
+    objects.clear()
+    tiles.clear()
+    _create_players()
+    if mode == Mode.ROOFTOP:
+        _create_rooftop()
+    elif mode == Mode.CROWN:
+        crown_holder = rng.randi_range(0, players.size() - 1)
+    _update_hud()
+
+func _create_players() -> void:
+    players.clear()
+    for i in range(selected_players):
+        var character: Dictionary = CharacterData.get_character(i)
+        players.append({
+            "id": i,
+            "name": character.name,
+            "character": character,
+            "pos": SPAWNS[i],
+            "vel": Vector2.ZERO,
+            "alive": true,
+            "score": 0,
+            "stun": 0.0,
+            "ability_cd": 0.0,
+            "dash": 0.0,
+            "last_tile": -1
+        })
+
+func _create_rooftop() -> void:
+    var origin := Vector2(365, 155)
+    for y in range(6):
+        for x in range(6):
+            tiles.append({
+                "rect": Rect2(origin + Vector2(x * 94, y * 74), Vector2(92, 72)),
+                "timer": 0.0,
+                "cracked": false,
+                "gone": false
+            })
+    for i in range(players.size()):
+        var cell := Vector2i(1 + (i % 2) * 3, 1 + int(i / 2) * 2)
+        players[i].pos = origin + Vector2(cell.x * 94 + 46, cell.y * 74 + 36)
+
+func _player_direction(player_index: int) -> Vector2:
+    var key_sets := [
+        [KEY_A, KEY_D, KEY_W, KEY_S],
+        [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN],
+        [KEY_J, KEY_L, KEY_I, KEY_K],
+        [KEY_F, KEY_H, KEY_T, KEY_G]
+    ]
+    var keys: Array = key_sets[player_index]
+    var direction := Vector2.ZERO
+    if Input.is_key_pressed(keys[0]): direction.x -= 1.0
+    if Input.is_key_pressed(keys[1]): direction.x += 1.0
+    if Input.is_key_pressed(keys[2]): direction.y -= 1.0
+    if Input.is_key_pressed(keys[3]): direction.y += 1.0
+    return direction.normalized() if direction.length() > 1.0 else direction
+
+func _ability_just_pressed(player_index: int) -> bool:
+    var keys := [KEY_V, KEY_ENTER, KEY_U, KEY_R]
+    return Input.is_key_just_pressed(keys[player_index])
+
+func _update_players(delta: float) -> void:
+    for i in range(players.size()):
+        var p: Dictionary = players[i]
+        if not p.alive:
+            continue
+        p.stun = maxf(0.0, p.stun - delta)
+        p.ability_cd = maxf(0.0, p.ability_cd - delta)
+        p.dash = maxf(0.0, p.dash - delta)
+
+        if p.stun > 0.0:
+            p.vel = p.vel.move_toward(Vector2.ZERO, 650.0 * delta)
+        else:
+            var direction := _player_direction(i)
+            var stats: Dictionary = p.character
+            var speed := 220.0 * float(stats.speed)
+            if mode == Mode.CROWN and i == crown_holder:
+                speed *= 1.10
+            if p.dash > 0.0:
+                speed = 420.0
+            p.vel = p.vel.move_toward(direction * speed, 1100.0 * delta)
+            if direction == Vector2.ZERO:
+                p.vel = p.vel.move_toward(Vector2.ZERO, 900.0 * delta)
+            if _ability_just_pressed(i) and p.ability_cd <= 0.0:
+                _use_ability(i)
+                p = players[i]
+
+        p.pos += p.vel * delta
+        if mode == Mode.ROOFTOP:
+            p.pos.x = clampf(p.pos.x, 340.0, 960.0)
+            p.pos.y = clampf(p.pos.y, 135.0, 625.0)
+        else:
+            p.pos.x = clampf(p.pos.x, ARENA.position.x + 26.0, ARENA.end.x - 26.0)
+            p.pos.y = clampf(p.pos.y, ARENA.position.y + 26.0, ARENA.end.y - 26.0)
+        players[i] = p
+
+func _use_ability(player_index: int) -> void:
+    var p: Dictionary = players[player_index]
+    var character_id: String = p.character.id
+    match character_id:
+        "pip":
+            p.dash = 0.18
+            p.ability_cd = 1.8
+            var direction := _player_direction(player_index)
+            if direction != Vector2.ZERO:
+                p.vel = direction * 420.0
+        "bramble":
+            p.ability_cd = 2.5
+            p.vel.y -= 240.0
+            _radial_push(player_index, 115.0, 260.0)
+        "zuzu":
+            p.ability_cd = 2.2
+            _radial_push(player_index, 140.0, 300.0)
+        "mochi":
+            p.ability_cd = 2.0
+            _radial_push(player_index, 100.0, 235.0)
+            for j in range(objects.size()):
+                var obj: Dictionary = objects[j]
+                if obj.type == "rock" and obj.pos.distance_to(p.pos) < 120.0:
+                    obj.vel = (obj.pos - p.pos).normalized() * 350.0
+                    objects[j] = obj
+    players[player_index] = p
+
+func _radial_push(source_index: int, radius: float, force: float) -> void:
+    var source: Vector2 = players[source_index].pos
+    for j in range(players.size()):
+        if j == source_index or not players[j].alive:
+            continue
+        var target: Dictionary = players[j]
+        var offset: Vector2 = target.pos - source
+        if offset.length() < radius:
+            var resistance := float(target.character.weight)
+            target.vel += offset.normalized() * force / resistance
+            target.stun = maxf(target.stun, 0.12)
+            players[j] = target
+
+func _resolve_player_contacts() -> void:
+    for i in range(players.size()):
+        if not players[i].alive:
+            continue
+        for j in range(i + 1, players.size()):
+            if not players[j].alive:
+                continue
+            var a: Dictionary = players[i]
+            var b: Dictionary = players[j]
+            var offset: Vector2 = b.pos - a.pos
+            var distance := offset.length()
+            if distance < PLAYER_RADIUS * 2.0 and distance > 0.01:
+                var normal := offset / distance
+                var overlap := PLAYER_RADIUS * 2.0 - distance
+                a.pos -= normal * overlap * 0.5
+                b.pos += normal * overlap * 0.5
+                if mode == Mode.CROWN and tag_lock <= 0.0:
+                    if crown_holder == i:
+                        crown_holder = j
+                        tag_lock = 0.5
+                        banner = "CROWN PASSED!"
+                        banner_time = 0.55
+                    elif crown_holder == j:
+                        crown_holder = i
+                        tag_lock = 0.5
+                        banner = "CROWN PASSED!"
+                        banner_time = 0.55
+                else:
+                    a.vel -= normal * 65.0 / float(a.character.weight)
+                    b.vel += normal * 65.0 / float(b.character.weight)
+                players[i] = a
+                players[j] = b
+
+func _update_rooftop(delta: float) -> void:
+    for i in range(tiles.size()):
+        var tile: Dictionary = tiles[i]
+        if tile.gone:
+            continue
+        if tile.cracked:
+            tile.timer -= delta
+            if tile.timer <= 0.0:
+                tile.gone = true
+        tiles[i] = tile
+
+    for i in range(players.size()):
+        var p: Dictionary = players[i]
+        if not p.alive:
+            continue
+        var occupied := -1
+        for t in range(tiles.size()):
+            if not tiles[t].gone and tiles[t].rect.has_point(p.pos):
+                occupied = t
+                break
+        if occupied == -1:
+            p.alive = false
+        elif p.last_tile != occupied:
+            var tile: Dictionary = tiles[occupied]
+            tile.cracked = true
+            tile.timer = 1.5
+            tiles[occupied] = tile
+            p.last_tile = occupied
+        players[i] = p
+
+func _update_meteor(delta: float) -> void:
+    match_time -= delta
+    spawn_clock -= delta
+    if spawn_clock <= 0.0:
+        spawn_clock = 0.48
+        var is_star := rng.randf() < 0.68
+        objects.append({
+            "type": "star" if is_star else "rock",
+            "pos": Vector2(rng.randf_range(ARENA.position.x + 30, ARENA.end.x - 30), ARENA.position.y - 20),
+            "vel": Vector2(rng.randf_range(-35.0, 35.0), rng.randf_range(180.0, 290.0)),
+            "radius": 13.0 if is_star else 21.0
+        })
+
+    for index in range(objects.size() - 1, -1, -1):
+        var obj: Dictionary = objects[index]
+        obj.pos += obj.vel * delta
+        var consumed := false
+        for player_index in range(players.size()):
+            var p: Dictionary = players[player_index]
+            if not p.alive:
+                continue
+            if p.pos.distance_to(obj.pos) < PLAYER_RADIUS + float(obj.radius):
+                if obj.type == "star":
+                    p.score += 1
+                    banner = "+1 STAR!"
+                else:
+                    p.score -= 1
+                    p.stun = 0.65
+                    p.vel += Vector2(0, 110)
+                    banner = "MAGMA HIT!"
+                banner_time = 0.35
+                players[player_index] = p
+                consumed = true
+                break
+        if consumed or obj.pos.y > ARENA.end.y + 30.0:
+            objects.remove_at(index)
+        else:
+            objects[index] = obj
+
+func _update_crown(delta: float) -> void:
+    tag_lock = maxf(0.0, tag_lock - delta)
+    if crown_pending:
+        return
+    crown_fuse -= delta
+    if crown_fuse <= 0.0 and crown_holder < players.size():
+        crown_pending = true
+        var eliminated: Dictionary = players[crown_holder]
+        eliminated.alive = false
+        players[crown_holder] = eliminated
+        banner = "%s is out!" % eliminated.name
+        banner_time = 1.1
+        var survivors := _alive_indices()
+        if survivors.size() > 1:
+            await get_tree().create_timer(1.0).timeout
+            if screen != Screen.PLAYING:
+                return
+            survivors = _alive_indices()
+            if survivors.size() > 1:
+                crown_holder = survivors[rng.randi_range(0, survivors.size() - 1)]
+                crown_fuse = 12.0 if survivors.size() == 3 else 10.0 if survivors.size() == 2 else 15.0
+            crown_pending = false
+        else:
+            _check_match_end()
+
+func _alive_indices() -> Array[int]:
+    var alive: Array[int] = []
+    for i in range(players.size()):
+        if players[i].alive:
+            alive.append(i)
+    return alive
+
+func _check_match_end() -> void:
+    if screen != Screen.PLAYING:
+        return
+    if mode == Mode.METEOR:
+        if match_time <= 0.0:
+            var best_index := 0
+            for i in range(1, players.size()):
+                if players[i].score > players[best_index].score:
+                    best_index = i
+            _finish_match("%s wins with %d points!" % [players[best_index].name, players[best_index].score])
+    else:
+        var alive := _alive_indices()
+        if alive.size() == 1:
+            _finish_match("%s wins!" % players[alive[0]].name)
+        elif alive.is_empty():
+            _finish_match("It's a draw!")
+
+func _finish_match(message: String) -> void:
+    if screen != Screen.PLAYING:
+        return
+    screen = Screen.RESULTS
+    result_text = message
+    menu_panel.visible = true
+    hud.visible = false
+    sub_hud.visible = false
+    var box := _clear_panel()
+    var title := Label.new()
+    title.text = "MATCH COMPLETE"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 32)
+    title.add_theme_color_override("font_color", Color("#ffe08a"))
+    box.add_child(title)
+    var result := Label.new()
+    result.text = result_text
+    result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    result.add_theme_font_size_override("font_size", 22)
+    box.add_child(result)
+    for p in players:
+        var line := Label.new()
+        line.text = "%s  ·  %d points  ·  %s" % [p.name, p.score, "Survived" if p.alive else "Out"]
+        line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        box.add_child(line)
+    var back := Button.new()
+    back.text = "BACK TO MENU"
+    back.custom_minimum_size = Vector2(0, 52)
+    back.pressed.connect(_reload_to_menu)
+    box.add_child(back)
+
+func _update_hud() -> void:
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN"]
+    hud.text = game_names[mode]
+    var player_lines: Array[String] = []
+    for i in range(players.size()):
+        var p: Dictionary = players[i]
+        player_lines.append("P%d %s: %d%s" % [i + 1, p.name, p.score, "" if p.alive else " OUT"])
+    if mode == Mode.METEOR:
+        sub_hud.text = "Time %02d  |  %s" % [ceili(maxf(0.0, match_time)), "     ".join(player_lines)]
+    elif mode == Mode.CROWN:
+        sub_hud.text = "Fuse %.1fs  |  Crown P%d  |  %s" % [maxf(0.0, crown_fuse), crown_holder + 1, "     ".join(player_lines)]
+    else:
+        sub_hud.text = "Last player on the rooftop wins  |  " + "     ".join(player_lines)
+
+func _draw() -> void:
+    draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color("#10182b"))
+    for i in range(28):
+        var star_pos := Vector2(float((i * 173) % 1280), float((i * 97) % 720))
+        draw_circle(star_pos, 2.0 + float(i % 3), Color(0.35, 0.48, 0.72, 0.18))
+    if screen == Screen.MENU:
+        return
+
+    draw_rect(ARENA, Color("#253552"), true)
+    draw_rect(ARENA, Color("#7188ac"), false, 5.0)
+    if mode == Mode.ROOFTOP:
+        for tile in tiles:
+            if tile.gone:
+                continue
+            var rect: Rect2 = tile.rect
+            draw_rect(rect, Color("#526b8c"), true)
+            draw_rect(rect, Color("#a5bad1"), false, 2.0)
+            if tile.cracked:
+                draw_line(rect.position + Vector2(20, 12), rect.position + Vector2(45, 35), Color("#202b40"), 3.0)
+                draw_line(rect.position + Vector2(45, 35), rect.position + Vector2(65, 20), Color("#202b40"), 3.0)
+    elif mode == Mode.METEOR:
+        for obj in objects:
+            if obj.type == "star":
+                draw_circle(obj.pos, 13.0, Color("#ffd45c"))
+                draw_circle(obj.pos, 6.0, Color("#fff4bf"))
+            else:
+                draw_circle(obj.pos, 21.0, Color("#e36b46"))
+                draw_circle(obj.pos + Vector2(-5, -6), 7.0, Color("#ffb45b"))
+    else:
+        if crown_holder < players.size() and players[crown_holder].alive:
+            var crown_pos: Vector2 = players[crown_holder].pos + Vector2(0, -48)
+            draw_colored_polygon(PackedVector2Array([
+                crown_pos + Vector2(-16, 8), crown_pos + Vector2(-12, -12),
+                crown_pos + Vector2(0, -2), crown_pos + Vector2(12, -14),
+                crown_pos + Vector2(17, 8)
+            ]), Color("#ffd54f"))
+            draw_rect(Rect2(crown_pos + Vector2(-17, 8), Vector2(34, 8)), Color("#e6a82d"), true)
+
+    for i in range(players.size()):
+        var p: Dictionary = players[i]
+        if not p.alive:
+            continue
+        var pos: Vector2 = p.pos
+        draw_circle(pos + Vector2(0, 20), 24.0, Color(0, 0, 0, 0.28))
+        draw_circle(pos, PLAYER_RADIUS, PLAYER_COLORS[i])
+        draw_circle(pos + Vector2(-7, -6), 5.0, Color.WHITE)
+        draw_circle(pos + Vector2(7, -6), 5.0, Color.WHITE)
+        draw_circle(pos + Vector2(-7, -6), 2.0, Color("#182338"))
+        draw_circle(pos + Vector2(7, -6), 2.0, Color("#182338"))
+        var character_id: String = p.character.id
+        if character_id == "pip":
+            draw_rect(Rect2(pos + Vector2(-9, -25), Vector2(18, 5)), Color("#8b5527"), true)
+            draw_circle(pos + Vector2(0, -23), 5.0, Color("#f5d36c"))
+        elif character_id == "bramble":
+            draw_colored_polygon(PackedVector2Array([
+                pos + Vector2(-15, -17), pos + Vector2(-8, -31),
+                pos + Vector2(5, -33), pos + Vector2(16, -18)
+            ]), Color("#8dbe77"))
+            draw_circle(pos + Vector2(7, -31), 4.0, Color("#f1d9a0"))
+        elif character_id == "zuzu":
+            draw_colored_polygon(PackedVector2Array([
+                pos + Vector2(-16, -20), pos + Vector2(0, -43),
+                pos + Vector2(16, -20)
+            ]), Color("#7c69d9"))
+            draw_rect(Rect2(pos + Vector2(-17, -21), Vector2(34, 5)), Color("#a28cf0"), true)
+            draw_circle(pos + Vector2(-20, 3), 3.0, Color("#a5f5ff"))
+            draw_circle(pos + Vector2(20, -4), 3.0, Color("#a5f5ff"))
+        elif character_id == "mochi":
+            draw_line(pos + Vector2(17, 5), pos + Vector2(32, -13), Color("#9a6338"), 4.0)
+            draw_circle(pos + Vector2(34, -15), 6.0, Color("#e8bd83"))
+            draw_circle(pos + Vector2(0, 17), 3.0, Color("#fff0dc"))
+        draw_arc(pos, PLAYER_RADIUS + 4.0, 0.0, TAU, 32, Color.WHITE, 2.0)
+        draw_string(ThemeDB.fallback_font, pos + Vector2(-10, 39), "P%d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+        if mode == Mode.CROWN and i == crown_holder:
+            draw_string(ThemeDB.fallback_font, pos + Vector2(-10, -35), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ffe08a"))
+
+    if banner_time > 0.0:
+        draw_rect(Rect2(390, 82, 500, 58), Color(0.04, 0.06, 0.12, 0.86), true)
+        var text_width := ThemeDB.fallback_font.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+        draw_string(ThemeDB.fallback_font, Vector2(640.0 - text_width * 0.5, 120), banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#ffe08a"))
