@@ -132,12 +132,14 @@ func _test_mode_result_regressions() -> void:
     main.elimination_order = [2]
     main.match_time = 0.0
     main._award_match_points()
+    print("LASER_DEBUG ranking=", main._get_results_ranking(), " points=", main.match_points)
     _expect(main.match_points == [3, 3, 0], "Laser Sweeper survivors tied on hits must share first place.")
 
     # Colour-pad rankings prefer survivors, then safe rounds, then fewer misses.
     main.mode = 6
     main.players = [{"alive": true, "score": 4, "pad_misses": 1}, {"alive": true, "score": 3, "pad_misses": 0}, {"alive": false, "score": 5, "pad_misses": 0}]
     main._award_match_points()
+    print("PAD_DEBUG ranking=", main._get_results_ranking(), " points=", main.match_points)
     _expect(main.match_points == [3, 2, 0], "Color Pad Freeze must rank survivors ahead of eliminated players.")
 
     # All runners still alive when time expires tie for first.
