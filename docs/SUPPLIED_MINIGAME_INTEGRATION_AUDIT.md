@@ -48,7 +48,7 @@ Integration will therefore be incremental: preserve the current build, implement
 3. Wall Bounce Volley
 4. Shockwave Stand-Off
 
-The existing three modes remain the playable baseline. Mirror Tug and Twin Switch Sprint are also selectable for two-player matches, bringing the implemented roster to five of the fourteen supplied concepts (three party modes and two duels). Nine concepts remain unimplemented: seven additional party modes and two duels. The current game also includes a three-round Party Cup, a ranked results screen, player cosmetics, and initial Android platform handling.
+The current playable roster contains six of the fourteen supplied concepts: four party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, and Bumper Ring Push) plus two duels (Mirror Tug and Twin Switch Sprint). Eight concepts remain unimplemented: six additional party modes and two duels. The current game also includes a three-round Party Cup, a ranked results screen, player cosmetics, and initial Android platform handling.
 
 ## Integration sequence
 
