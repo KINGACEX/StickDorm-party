@@ -48,7 +48,7 @@ The first connected controllers are assigned to players in connection order. Use
 - `scripts/input_router.gd` centralises all four keyboard movement layouts, per-player ability keys, gamepad X ability mapping, keyboard/gamepad/touch priority, independent multi-touch pointers, safe touch-slot bounds, and touch-state reset.
 - `scripts/player_controller.gd` centralises player timer decay, stun braking, acceleration, and friction while leaving mode-specific rules in the game controller.
 - `scripts/character_data.gd` provides the original four-character roster and safe deep-copy selection.
-- `tests/regression.gd` exercises input arbitration, all keyboard/action mappings, multitouch, movement constants, player state, tie-aware scoring, survival-mode rankings, and character roster integrity.
+- `tests/regression.gd` exercises input arbitration, all keyboard/action mappings, multitouch, movement constants, player state, tie-aware scoring, survival-mode rankings, character roster integrity, and launch integration checks for all 15 minigames.
 - GitHub Actions validates project import, main-scene startup, and the headless regression suite.
 
 ## Project status
