@@ -54,6 +54,16 @@
 - [ ] The target changes between calls, the timer ends after 48 seconds, and the winner is ranked by safe rounds.
 - [ ] Restarting resets the target, countdown, scores, misses, and elimination order.
 
+## Wall Bounce Volley
+- [ ] Starting the duel forces exactly two players and assigns one vertical paddle to each side.
+- [ ] Players can move their paddle vertically but cannot leave their assigned side or the arena bounds.
+- [ ] The orb bounces from the top and bottom arena boundaries.
+- [ ] Paddle contact returns the orb; impact offset and paddle movement influence its outgoing angle.
+- [ ] Missing the orb awards exactly one point to the opponent and resets the serve toward the player who missed.
+- [ ] First to five points wins; if time expires first, the higher score wins and equal scores draw.
+- [ ] Ability temporarily increases paddle reach and respects its cooldown.
+- [ ] HUD, results ranking, tie scoring and restart state reflect the duel score.
+
 ## Ghost Lantern Tag
 - [ ] Confirm the mode is selectable and supports 2–4 local players.
 - [ ] A random player starts with the lantern and the HUD identifies the current holder.
