@@ -44,6 +44,13 @@ Escape or a connected controller's Start button opens the pause menu during a ma
 ## Gamepad controls
 The first connected controllers are assigned to players in connection order. Use the left stick to move and the X button to activate the character ability. Start opens the pause menu. Controller hot-plug reassignment and per-player remapping are not yet implemented.
 
+## Reusable runtime systems
+- `scripts/input_router.gd` centralises keyboard/gamepad/touch priority, independent multi-touch pointers, ability hit routing, and touch-state reset.
+- `scripts/player_controller.gd` centralises player timer decay, stun braking, acceleration, and friction while leaving mode-specific rules in the game controller.
+- `scripts/character_data.gd` provides the original four-character roster and safe deep-copy selection.
+- `tests/regression.gd` exercises input arbitration, multitouch, movement constants, player state, tie-aware scoring, survival-mode rankings, and character roster integrity.
+- GitHub Actions validates project import, main-scene startup, and the headless regression suite.
+
 ## Project status
 This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller hot-plug reassignment and remapping, audio, character animations, additional settings screens and audio controls, Android export presets (including the Vibrate permission), and physical-device QA remain to be implemented. The Android platform helper now handles system Back, safe-area-aware HUD positioning, screen-awake behavior, and short haptic feedback. Android rendering remains on GL Compatibility for broader low-end device support; the project targets 60 FPS but this is not a measured performance guarantee. Initial connection-order gamepad assignment is available. The project is checked by automated Godot headless import, main-scene startup, and focused regression tests in GitHub Actions. Full gameplay acceptance and physical Android device testing remain pending.
 
