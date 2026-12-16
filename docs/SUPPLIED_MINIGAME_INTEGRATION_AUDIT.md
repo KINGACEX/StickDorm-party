@@ -48,7 +48,7 @@ Integration will therefore be incremental: preserve the current build, implement
 3. Wall Bounce Volley
 4. Shockwave Stand-Off
 
-The existing three modes remain the stable baseline. Mirror Tug and Twin Switch Sprint are now selectable for two-player matches. The remaining twelve supplied modes are not yet implemented.
+The existing three modes remain the playable baseline. Mirror Tug and Twin Switch Sprint are also selectable for two-player matches, bringing the implemented roster to five of the fourteen supplied concepts (three party modes and two duels). Nine concepts remain unimplemented: seven additional party modes and two duels. The current game also includes a three-round Party Cup, a ranked results screen, player cosmetics, and initial Android platform handling.
 
 ## Integration sequence
 
