@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, GEM_HOARD, GHOST_LANTERN_TAG, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, GEM_HOARD, GHOST_LANTERN_TAG, WALL_BOUNCE_VOLLEY, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -47,6 +47,8 @@ var gem_spawn_clock := 0.35
 var lantern_holder := 0
 var lantern_score_clock := 1.0
 var lantern_transfer_lock := 0.0
+var duel_volley_points := [0, 0]
+var duel_volley_guard := [0.0, 0.0]
 var match_points := [0, 0, 0, 0]
 const COLOR_PAD_POSITIONS := [Vector2(400, 235), Vector2(880, 235), Vector2(400, 485), Vector2(880, 485)]
 const COLOR_PAD_COLORS := [Color("#f05b67"), Color("#4aa3ff"), Color("#58c98b"), Color("#f0c45b")]
@@ -144,6 +146,8 @@ func _process(delta: float) -> void:
                 _update_gem_hoard(delta)
             Mode.GHOST_LANTERN_TAG:
                 _update_ghost_lantern_tag(delta)
+            Mode.WALL_BOUNCE_VOLLEY:
+                _update_wall_bounce_volley(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -364,6 +368,7 @@ func _show_menu() -> void:
     _add_game_button(box, "LASER SWEEPER HOP  ·  Time your jumps", Mode.LASER_SWEEPER_HOP)
     _add_game_button(box, "GEM HOARD SCRAMBLE  ·  Collect the treasure", Mode.GEM_HOARD)
     _add_game_button(box, "GHOST LANTERN TAG  ·  Hold the light", Mode.GHOST_LANTERN_TAG)
+    _add_game_button(box, "WALL BOUNCE VOLLEY  ·  Rally the orb", Mode.WALL_BOUNCE_VOLLEY)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -517,6 +522,8 @@ func _start_game(game_mode: Mode) -> void:
         platform.set_keep_screen_on(true)
     get_tree().paused = false
     pause_panel.visible = false
+    if game_mode == Mode.WALL_BOUNCE_VOLLEY:
+        selected_players = 2
     mode = game_mode
     screen = Screen.PLAYING
     menu_panel.visible = false
@@ -541,6 +548,8 @@ func _start_game(game_mode: Mode) -> void:
     lantern_holder = 0
     lantern_score_clock = 1.0
     lantern_transfer_lock = 0.0
+    duel_volley_points = [0, 0]
+    duel_volley_guard = [0.0, 0.0]
     match_points = [0, 0, 0, 0]
     tag_lock = 0.0
     crown_pending = false
@@ -603,6 +612,14 @@ func _start_game(game_mode: Mode) -> void:
             players[i].pos = SPAWNS[i]
         banner = "%s STARTS WITH THE LANTERN!" % players[lantern_holder].name.to_upper()
         banner_time = 1.5
+    elif mode == Mode.WALL_BOUNCE_VOLLEY:
+        match_time = 75.0
+        players[0].pos = Vector2(ARENA.position.x + 54.0, 360.0)
+        players[1].pos = Vector2(ARENA.end.x - 54.0, 360.0)
+        duel_volley_points = [0, 0]
+        duel_volley_guard = [0.0, 0.0]
+        duel_orb_pos = Vector2(640.0, 360.0)
+        duel_orb_vel = Vector2(370.0 * (1.0 if rng.randf() < 0.5 else -1.0), rng.randf_range(-170.0, 170.0))
     elif mode == Mode.MIRROR_TUG:
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
@@ -767,6 +784,9 @@ func _update_players(delta: float) -> void:
         if mode == Mode.ROOFTOP:
             p.pos.x = clampf(p.pos.x, 340.0, 960.0)
             p.pos.y = clampf(p.pos.y, 135.0, 625.0)
+        elif mode == Mode.WALL_BOUNCE_VOLLEY:
+            p.pos.x = ARENA.position.x + 54.0 if i == 0 else ARENA.end.x - 54.0
+            p.pos.y = clampf(p.pos.y, ARENA.position.y + 55.0, ARENA.end.y - 55.0)
         elif mode == Mode.BUMPER_RING:
             p.pos.x = clampf(p.pos.x, 28.0, 1252.0)
             p.pos.y = clampf(p.pos.y, 28.0, 692.0)
@@ -780,6 +800,11 @@ func _update_players(delta: float) -> void:
 
 func _use_ability(player_index: int) -> void:
     var p: Dictionary = players[player_index]
+    if mode == Mode.WALL_BOUNCE_VOLLEY:
+        p.ability_cd = 3.5
+        duel_volley_guard[player_index] = 0.7
+        players[player_index] = p
+        return
     if mode == Mode.GHOST_LANTERN_TAG:
         if player_index == lantern_holder:
             p.ability_cd = 4.0
@@ -1321,6 +1346,57 @@ func _update_laser_sweeper_hop(delta: float) -> void:
                     banner_time = 1.0
         players[i] = p
 
+func _update_wall_bounce_volley(delta: float) -> void:
+    match_time -= delta
+    for i in range(2):
+        duel_volley_guard[i] = maxf(0.0, float(duel_volley_guard[i]) - delta)
+    duel_orb_pos += duel_orb_vel * delta
+    if duel_orb_pos.y <= ARENA.position.y + 18.0:
+        duel_orb_pos.y = ARENA.position.y + 18.0
+        duel_orb_vel.y = absf(duel_orb_vel.y)
+    elif duel_orb_pos.y >= ARENA.end.y - 18.0:
+        duel_orb_pos.y = ARENA.end.y - 18.0
+        duel_orb_vel.y = -absf(duel_orb_vel.y)
+    if duel_orb_vel.x < 0.0 and duel_orb_pos.x <= players[0].pos.x + 25.0:
+        var offset_left: float = (duel_orb_pos.y - players[0].pos.y) / 90.0
+        if absf(duel_orb_pos.y - players[0].pos.y) <= 74.0 + (42.0 if duel_volley_guard[0] > 0.0 else 0.0):
+            duel_orb_pos.x = players[0].pos.x + 25.0
+            duel_orb_vel.x = absf(duel_orb_vel.x) * 1.035
+            duel_orb_vel.y = clampf(duel_orb_vel.y + offset_left * 210.0 + players[0].vel.y * 0.18, -390.0, 390.0)
+            _trigger_haptic(12)
+        else:
+            _score_volley_point(1)
+    elif duel_orb_vel.x > 0.0 and duel_orb_pos.x >= players[1].pos.x - 25.0:
+        var offset_right: float = (duel_orb_pos.y - players[1].pos.y) / 90.0
+        if absf(duel_orb_pos.y - players[1].pos.y) <= 74.0 + (42.0 if duel_volley_guard[1] > 0.0 else 0.0):
+            duel_orb_pos.x = players[1].pos.x - 25.0
+            duel_orb_vel.x = -absf(duel_orb_vel.x) * 1.035
+            duel_orb_vel.y = clampf(duel_orb_vel.y + offset_right * 210.0 + players[1].vel.y * 0.18, -390.0, 390.0)
+            _trigger_haptic(12)
+        else:
+            _score_volley_point(0)
+    if duel_volley_points[0] >= 5 or duel_volley_points[1] >= 5:
+        var winner := 0 if duel_volley_points[0] > duel_volley_points[1] else 1
+        _finish_match("%s wins Wall Bounce Volley %d–%d!" % [players[winner].name, duel_volley_points[winner], duel_volley_points[1 - winner]])
+    elif match_time <= 0.0:
+        if duel_volley_points[0] == duel_volley_points[1]:
+            _finish_match("Wall Bounce Volley ends in a draw!")
+        else:
+            var winner := 0 if duel_volley_points[0] > duel_volley_points[1] else 1
+            _finish_match("%s wins Wall Bounce Volley %d–%d!" % [players[winner].name, duel_volley_points[winner], duel_volley_points[1 - winner]])
+
+func _score_volley_point(player_index: int) -> void:
+    duel_volley_points[player_index] += 1
+    banner = "P%d SCORES!  %d–%d" % [player_index + 1, duel_volley_points[0], duel_volley_points[1]]
+    banner_time = 0.9
+    _trigger_haptic(30)
+    duel_orb_pos = Vector2(640.0, 360.0)
+    var serve_direction := -1.0 if player_index == 0 else 1.0
+    duel_orb_vel = Vector2(serve_direction * 370.0, rng.randf_range(-150.0, 150.0))
+    for i in range(2):
+        players[i].pos.y = 360.0
+        players[i].vel = Vector2.ZERO
+
 func _update_mirror_tug(delta: float) -> void:
     # Players push the shared core by running into it; damping keeps the contest readable.
     for i in range(players.size()):
@@ -1364,7 +1440,7 @@ func _alive_indices() -> Array[int]:
 func _check_match_end() -> void:
     if screen != Screen.PLAYING:
         return
-    if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
+    if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH or mode == Mode.WALL_BOUNCE_VOLLEY:
         return
     if mode == Mode.GHOST_TAG:
         return
@@ -1507,6 +1583,8 @@ func _finish_match(message: String) -> void:
             detail = "%d gem points" % int(p.score)
         elif mode == Mode.GHOST_LANTERN_TAG:
             detail = "%d seconds held" % int(p.score)
+        elif mode == Mode.WALL_BOUNCE_VOLLEY:
+            detail = "%d points" % duel_volley_points[player_index]
         elif mode == Mode.RICOCHET_DODGE:
             detail = "%d/3 hits" % int(p.hits)
         elif mode == Mode.COLOR_PAD_FREEZE:
@@ -1581,6 +1659,8 @@ func _get_results_ranking() -> Array[int]:
             var eliminated_index: int = elimination_order[i]
             if not ranking.has(eliminated_index):
                 ranking.append(eliminated_index)
+    elif mode == Mode.WALL_BOUNCE_VOLLEY:
+        ranking = [0, 1] if duel_volley_points[0] >= duel_volley_points[1] else [1, 0]
     elif mode == Mode.GHOST_TAG:
         var runners: Array[int] = []
         for i in range(players.size()):
@@ -1668,6 +1748,8 @@ func _players_tied(a: int, b: int) -> bool:
             return players[a].alive == players[b].alive and int(players[a].hits) == int(players[b].hits)
         Mode.TWIN_SWITCH:
             return int(duel_switch_points[a]) == int(duel_switch_points[b])
+        Mode.WALL_BOUNCE_VOLLEY:
+            return duel_volley_points[a] == duel_volley_points[b]
         Mode.MIRROR_TUG:
             return result_text.contains("draw")
         _:
@@ -1740,7 +1822,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "GEM HOARD SCRAMBLE", "GHOST LANTERN TAG", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "GEM HOARD SCRAMBLE", "GHOST LANTERN TAG", "WALL BOUNCE VOLLEY", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1758,6 +1840,8 @@ func _update_hud() -> void:
         sub_hud.text = "COLLECT GEMS  ·  GOLD = 3 POINTS  ·  %02d s  ·  " % ceili(maxf(0.0, match_time)) + "   ".join(player_lines)
     elif mode == Mode.GHOST_LANTERN_TAG:
         sub_hud.text = "HOLD THE LANTERN TO SCORE  ·  P%d CARRIES IT  ·  %02d s  ·  " % [lantern_holder + 1, ceili(maxf(0.0, match_time))] + "   ".join(player_lines)
+    elif mode == Mode.WALL_BOUNCE_VOLLEY:
+        sub_hud.text = "FIRST TO 5  ·  P1 %d — %d P2  ·  %02d s  ·  ABILITY = WIDER PADDLE" % [duel_volley_points[0], duel_volley_points[1], ceili(maxf(0.0, match_time))]
     elif mode == Mode.LASER_SWEEPER_HOP:
         var laser_lines: Array[String] = []
         for i in range(players.size()):
@@ -1879,6 +1963,12 @@ func _draw() -> void:
             ]), Color("#ffd54f"))
             draw_rect(Rect2(crown_pos + Vector2(-17, 8), Vector2(34, 8)), Color("#e6a82d"), true)
 
+    elif mode == Mode.WALL_BOUNCE_VOLLEY:
+        draw_line(Vector2(640.0, ARENA.position.y), Vector2(640.0, ARENA.end.y), Color(1, 1, 1, 0.18), 3.0)
+        draw_rect(Rect2(players[0].pos + Vector2(-12, -76 - (42 if duel_volley_guard[0] > 0.0 else 0)), Vector2(24, 152 + (84 if duel_volley_guard[0] > 0.0 else 0))), Color(_player_color(0), 0.45), true)
+        draw_rect(Rect2(players[1].pos + Vector2(-12, -76 - (42 if duel_volley_guard[1] > 0.0 else 0)), Vector2(24, 152 + (84 if duel_volley_guard[1] > 0.0 else 0))), Color(_player_color(1), 0.45), true)
+        draw_circle(duel_orb_pos, 18.0, Color("#ffd45c"))
+        draw_circle(duel_orb_pos, 8.0, Color("#fff4bf"))
     elif mode == Mode.MIRROR_TUG:
         draw_line(Vector2(ARENA.position.x + 18, ARENA.position.y), Vector2(ARENA.position.x + 18, ARENA.end.y), Color("#f05b67"), 5.0)
         draw_line(Vector2(ARENA.end.x - 18, ARENA.position.y), Vector2(ARENA.end.x - 18, ARENA.end.y), Color("#4aa3ff"), 5.0)
