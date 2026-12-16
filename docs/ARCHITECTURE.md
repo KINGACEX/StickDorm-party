@@ -23,4 +23,13 @@ The current keyboard layouts, connection-order controller assignment, ability bu
 Mode-specific movement modifiers, ability effects, collision response, and arena clamping intentionally remain in `main.gd` until their behaviour has broader regression coverage.
 
 ## Regression strategy
-`tests/regression.gd` is a dependency-free Godot SceneTree test runner. CI executes it after project import and main-scene startup. Expand tests before moving additional responsibilities out of the main controller. Physical Android testing remains mandatory for multitouch, safe areas, frame pacing, and touch feel.
+`tests/regression.gd` is a dependency-free Godot SceneTree test runner. CI executes it after project import and main-scene startup. Current coverage includes:
+- Keyboard/gamepad/touch priority, controller dead-zone behaviour, and diagonal normalisation.
+- Independent touch pointer assignment, ability tap routing, release isolation, and reset.
+- Player timer decay, stun braking, acceleration, and neutral friction.
+- Two-player touch layout and one-shot ability consumption.
+- Tie-aware placement points and Party Cup accumulation.
+- Laser Sweeper, Color Pad Freeze, Ghost Tag, and Bumper Ring timeout ranking.
+- Character roster order, positive base stats, deep-copy isolation, and wrapped lookup.
+
+Expand tests before moving additional responsibilities out of the main controller. Physical Android testing remains mandatory for multitouch, safe areas, frame pacing, controller behaviour, and touch feel.
