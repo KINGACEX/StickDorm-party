@@ -26,6 +26,7 @@ var banner := ""
 var banner_time := 0.0
 var result_text := ""
 var rng := RandomNumberGenerator.new()
+var ability_taps := [false, false, false, false]
 
 var ui_layer: CanvasLayer
 var menu_panel: PanelContainer
@@ -56,6 +57,10 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
+        var ability_keys := [KEY_V, KEY_ENTER, KEY_U, KEY_R]
+        for i in range(ability_keys.size()):
+            if event.keycode == ability_keys[i]:
+                ability_taps[i] = true
         if event.keycode == KEY_ESCAPE and screen == Screen.PLAYING:
             _reload_to_menu()
         elif event.keycode == KEY_ENTER and screen == Screen.RESULTS:
@@ -233,8 +238,9 @@ func _player_direction(player_index: int) -> Vector2:
     return direction.normalized() if direction.length() > 1.0 else direction
 
 func _ability_just_pressed(player_index: int) -> bool:
-    var keys := [KEY_V, KEY_ENTER, KEY_U, KEY_R]
-    return Input.is_key_just_pressed(keys[player_index])
+    var pressed := ability_taps[player_index]
+    ability_taps[player_index] = false
+    return pressed
 
 func _update_players(delta: float) -> void:
     for i in range(players.size()):
