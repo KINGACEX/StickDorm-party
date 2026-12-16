@@ -1399,26 +1399,36 @@ func _update_shockwave_stand_off(delta: float) -> void:
             shockwave_radius[attacker] = 0.0
             shockwave_hit[attacker] = false
 
+    var ringouts := [false, false]
     for player_index in range(2):
         var pos: Vector2 = players[player_index].pos
-        if pos.x < ARENA.position.x - 48.0 or pos.x > ARENA.end.x + 48.0 or pos.y < ARENA.position.y - 48.0 or pos.y > ARENA.end.y + 48.0:
-            var scorer := 1 - player_index
+        ringouts[player_index] = pos.x < ARENA.position.x - 48.0 or pos.x > ARENA.end.x + 48.0 or pos.y < ARENA.position.y - 48.0 or pos.y > ARENA.end.y + 48.0
+    if ringouts[0] or ringouts[1]:
+        if ringouts[0] and ringouts[1]:
+            shockwave_points[0] += 1
+            shockwave_points[1] += 1
+            banner = "DOUBLE RING-OUT! BOTH PLAYERS SCORE"
+        else:
+            var out_player := 0 if ringouts[0] else 1
+            var scorer := 1 - out_player
             shockwave_points[scorer] += 1
-            banner = "P%d RING-OUT!  P%d SCORES" % [player_index + 1, scorer + 1]
-            banner_time = 0.9
-            _trigger_haptic(38)
-            for i in range(2):
-                players[i].pos = Vector2(430.0, 360.0) if i == 0 else Vector2(850.0, 360.0)
-                players[i].vel = Vector2.ZERO
-                players[i].stun = 0.0
-                shockwave_radius[i] = 0.0
-                shockwave_time[i] = 0.0
-                shockwave_hit[i] = false
-            break
+            banner = "P%d RING-OUT!  P%d SCORES" % [out_player + 1, scorer + 1]
+        banner_time = 0.9
+        _trigger_haptic(38)
+        for i in range(2):
+            players[i].pos = Vector2(430.0, 360.0) if i == 0 else Vector2(850.0, 360.0)
+            players[i].vel = Vector2.ZERO
+            players[i].stun = 0.0
+            shockwave_radius[i] = 0.0
+            shockwave_time[i] = 0.0
+            shockwave_hit[i] = false
 
     if shockwave_points[0] >= 3 or shockwave_points[1] >= 3:
-        var winner := 0 if shockwave_points[0] > shockwave_points[1] else 1
-        _finish_match("%s wins Shockwave Stand-Off %d–%d!" % [players[winner].name, shockwave_points[winner], shockwave_points[1 - winner]])
+        if shockwave_points[0] == shockwave_points[1]:
+            _finish_match("Shockwave Stand-Off ends in a draw!")
+        else:
+            var winner := 0 if shockwave_points[0] > shockwave_points[1] else 1
+            _finish_match("%s wins Shockwave Stand-Off %d–%d!" % [players[winner].name, shockwave_points[winner], shockwave_points[1 - winner]])
     elif match_time <= 0.0:
         if shockwave_points[0] == shockwave_points[1]:
             _finish_match("Shockwave Stand-Off ends in a draw!")
