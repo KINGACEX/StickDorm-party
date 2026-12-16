@@ -80,9 +80,6 @@ var duel_switch_points := [0, 0]
 const DUEL_SWITCHES := [Vector2(250, 160), Vector2(1030, 560), Vector2(1030, 160), Vector2(250, 560)]
 var rng := RandomNumberGenerator.new()
 var ability_taps := [false, false, false, false]
-var touch_vectors := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
-var touch_origins := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
-var touch_pointer_ids := [-1, -1, -1, -1]
 const TOUCH_STICKS := [Vector2(105, 605), Vector2(1175, 605), Vector2(105, 115), Vector2(1175, 115)]
 const TOUCH_ABILITIES := [Vector2(270, 605), Vector2(1010, 605), Vector2(270, 115), Vector2(1010, 115)]
 
@@ -171,34 +168,15 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
     if screen != Screen.PLAYING:
         return
-    if event is InputEventScreenTouch:
-        if event.pressed:
-            for i in range(selected_players):
-                if event.position.distance_to(_touch_ability_position(i)) <= 58.0:
-                    ability_taps[i] = true
-                    return
-            var best_player := -1
-            var best_distance := 130.0
-            for i in range(selected_players):
-                if touch_pointer_ids[i] != -1:
-                    continue
-                var distance := event.position.distance_to(_touch_stick_position(i))
-                if distance < best_distance:
-                    best_distance = distance
-                    best_player = i
-            if best_player >= 0:
-                touch_pointer_ids[best_player] = event.index
-                touch_origins[best_player] = event.position
-                touch_vectors[best_player] = Vector2.ZERO
-        else:
-            for i in range(touch_pointer_ids.size()):
-                if touch_pointer_ids[i] == event.index:
-                    touch_pointer_ids[i] = -1
-                    touch_vectors[i] = Vector2.ZERO
-    elif event is InputEventScreenDrag:
-        for i in range(touch_pointer_ids.size()):
-            if touch_pointer_ids[i] == event.index:
-                touch_vectors[i] = ((event.position - touch_origins[i]) / 82.0).limit_length(1.0)
+    if event is InputEventScreenTouch or event is InputEventScreenDrag:
+        var stick_positions: Array[Vector2] = []
+        var ability_positions: Array[Vector2] = []
+        for i in range(selected_players):
+            stick_positions.append(_touch_stick_position(i))
+            ability_positions.append(_touch_ability_position(i))
+        var ability_player := input_router.handle_touch_event(event, selected_players, stick_positions, ability_positions)
+        if ability_player >= 0:
+            ability_taps[ability_player] = true
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventJoypadButton and event.pressed and screen == Screen.PLAYING:
@@ -574,8 +552,7 @@ func _start_game(game_mode: Mode) -> void:
     elimination_order.clear()
     cup_round_awards = [0, 0, 0, 0]
     ability_taps = [false, false, false, false]
-    touch_vectors = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
-    touch_pointer_ids = [-1, -1, -1, -1]
+    input_router.reset_touch()
     banner = "GET READY!"
     banner_time = 1.2
     result_text = ""
@@ -760,7 +737,7 @@ func _player_direction(player_index: int) -> Vector2:
             Input.get_joy_axis(device_id, JOY_AXIS_LEFT_X),
             Input.get_joy_axis(device_id, JOY_AXIS_LEFT_Y)
         )
-    return input_router.resolve_direction(keyboard, joystick, touch_vectors[player_index])
+    return input_router.resolve_direction(keyboard, joystick, input_router.touch_vectors[player_index])
 
 func _ability_just_pressed(player_index: int) -> bool:
     var pressed := ability_taps[player_index]
@@ -2158,7 +2135,7 @@ func _draw() -> void:
             var ability_pos := _touch_ability_position(i)
             draw_circle(stick_pos, 64.0, Color(0.12, 0.18, 0.28, 0.72))
             draw_arc(stick_pos, 64.0, 0.0, TAU, 40, _player_color(i), 3.0)
-            draw_circle(stick_pos + touch_vectors[i] * 48.0, 23.0, Color(_player_color(i), 0.85))
+            draw_circle(stick_pos + input_router.touch_vectors[i] * 48.0, 23.0, Color(_player_color(i), 0.85))
             draw_circle(ability_pos, 38.0, Color(0.25, 0.3, 0.42, 0.88))
             draw_arc(ability_pos, 38.0, 0.0, TAU, 32, Color("#ffe08a"), 3.0)
             draw_string(ThemeDB.fallback_font, ability_pos + Vector2(-9, 6), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
