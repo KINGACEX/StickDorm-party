@@ -9,13 +9,14 @@
 - [x] Second additional party mode: Relay Crate Rush.
 - [x] Third additional party mode: Ricochet Dodge.
 - [x] Fourth additional party mode: Color Pad Freeze.
+- [x] Add original Ghost Tag infection-survival mode with runner escape and ghost attack abilities.
 - [x] Shared-screen player movement and basic HUD.
 - [ ] Open and validate in Godot 4.x; resolve parser/runtime issues.
 
 ## Stage 2 — Reusable architecture
 - [ ] Split player controller, input router, lobby, game manager, and minigame rules into independent scripts/scenes.
 - [x] Add pause menu, resume, restart, rematch, and return-to-menu actions.
-- [x] Add three-round Party Cup progression and cumulative placement scoring.
+- [x] Add three-round Party Cup progression and cumulative 3–2–1–0 placement scoring with tie sharing.
 - [ ] Add further state-transition regression tests.
 - Add consistent collision layers and knockback rules.
 - Add original sprite art and animation states.
