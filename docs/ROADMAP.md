@@ -10,6 +10,7 @@
 - [x] Third additional party mode: Ricochet Dodge.
 - [x] Fourth additional party mode: Color Pad Freeze.
 - [x] Add original Ghost Tag infection-survival mode with runner escape and ghost attack abilities.
+- [x] Add Laser Sweeper Hop with a rotating beam, timed hop ability, and hit-based elimination.
 - [x] Shared-screen player movement and basic HUD.
 - [ ] Open and validate in Godot 4.x; resolve parser/runtime issues.
 
