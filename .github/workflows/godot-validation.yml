@@ -9,6 +9,7 @@ on:
 jobs:
   headless-import:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     container:
       image: barichello/godot-ci:4.3
     steps:
