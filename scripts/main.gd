@@ -1469,10 +1469,13 @@ func _advance_cup() -> void:
     if cup_round_index < cup_modes.size():
         _start_game(cup_modes[cup_round_index])
         return
-    var champion := 0
-    for i in range(1, selected_players):
-        if cup_points[i] > cup_points[champion]:
-            champion = i
+    var highest_points := 0
+    for i in range(selected_players):
+        highest_points = maxi(highest_points, int(cup_points[i]))
+    var champions: Array[String] = []
+    for i in range(selected_players):
+        if int(cup_points[i]) == highest_points:
+            champions.append(str(players[i].name))
     cup_active = false
     screen = Screen.RESULTS
     menu_panel.visible = true
@@ -1487,7 +1490,7 @@ func _advance_cup() -> void:
     title.add_theme_color_override("font_color", Color("#ffe08a"))
     box.add_child(title)
     var winner := Label.new()
-    winner.text = "%s wins the cup!" % players[champion].name
+    winner.text = "%s %s the cup!" % [", ".join(champions), "win" if champions.size() > 1 else "wins"]
     winner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     winner.add_theme_font_size_override("font_size", 24)
     box.add_child(winner)
