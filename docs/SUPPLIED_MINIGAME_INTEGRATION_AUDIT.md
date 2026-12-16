@@ -48,7 +48,7 @@ Integration will therefore be incremental: preserve the current build, implement
 3. Wall Bounce Volley
 4. Shockwave Stand-Off
 
-The current playable roster contains nine of the fourteen supplied concepts: seven party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, Bumper Ring Push, Relay Crate Rush, Ricochet Dodge, and Color Pad Freeze) plus two duels (Mirror Tug and Twin Switch Sprint). Five supplied concepts remain unimplemented: three additional party modes and two duels. Ghost Tag is an additional original mode outside that supplied pack. The game also includes a three-round Party Cup, tie-aware 3–2–1–0 placement scoring, a ranked results screen, player cosmetics, and initial Android platform handling.
+The current playable roster contains nine of the fourteen supplied concepts: seven party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, Bumper Ring Push, Relay Crate Rush, Ricochet Dodge, and Color Pad Freeze) plus two duels (Mirror Tug and Twin Switch Sprint). Five supplied concepts remain unimplemented: three additional party modes and two duels. Ghost Tag and Laser Sweeper Hop are additional original modes outside that supplied pack. The game also includes a three-round Party Cup, tie-aware 3–2–1–0 placement scoring, a ranked results screen, player cosmetics, and initial Android platform handling.
 
 ## Integration sequence
 
@@ -60,6 +60,7 @@ The current playable roster contains nine of the fourteen supplied concepts: sev
 - [x] Add Ricochet Dodge as the third additional party mode; gameplay acceptance and physical QA remain pending.
 - [x] Add Color Pad Freeze as the fourth additional party mode; gameplay acceptance and physical QA remain pending.
 - [x] Add Ghost Tag as an additional original party mode; gameplay acceptance and physical QA remain pending.
+- [x] Add Laser Sweeper Hop as an additional original party mode; gameplay acceptance and physical QA remain pending.
 - [x] Replace placement awards with tie-aware 3–2–1–0 scoring for all modes.
 - [ ] Add remaining party modes in small batches, with a dedicated test for every mode.
 - [ ] Extract a shared player controller and input adapter only after parity with the current keyboard, touch, and gamepad controls is demonstrated.
