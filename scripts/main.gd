@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -37,6 +37,10 @@ var ricochet_spawn_clock := 0.8
 var color_pad_timer := 4.0
 var color_pad_target := 0
 var color_pad_round := 0
+var ghost_attack_lock := 0.0
+var ghost_order: Array[int] = []
+var ghost_escape_time := 65.0
+var match_points := [0, 0, 0, 0]
 const COLOR_PAD_POSITIONS := [Vector2(400, 235), Vector2(880, 235), Vector2(400, 485), Vector2(880, 485)]
 const COLOR_PAD_COLORS := [Color("#f05b67"), Color("#4aa3ff"), Color("#58c98b"), Color("#f0c45b")]
 const COLOR_PAD_NAMES := ["RED", "BLUE", "GREEN", "YELLOW"]
@@ -125,6 +129,8 @@ func _process(delta: float) -> void:
                 _update_ricochet_dodge(delta)
             Mode.COLOR_PAD_FREEZE:
                 _update_color_pad_freeze(delta)
+            Mode.GHOST_TAG:
+                _update_ghost_tag(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -341,6 +347,7 @@ func _show_menu() -> void:
     _add_game_button(box, "RELAY CRATE RUSH  ·  Collect and deliver", Mode.RELAY_CRATE)
     _add_game_button(box, "RICOCHET DODGE  ·  Survive the bouncing discs", Mode.RICOCHET_DODGE)
     _add_game_button(box, "COLOR PAD FREEZE  ·  Find the called colour", Mode.COLOR_PAD_FREEZE)
+    _add_game_button(box, "GHOST TAG  ·  Run, chase and infect", Mode.GHOST_TAG)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -510,6 +517,10 @@ func _start_game(game_mode: Mode) -> void:
     color_pad_timer = 4.0
     color_pad_target = 0
     color_pad_round = 0
+    ghost_attack_lock = 0.0
+    ghost_order.clear()
+    ghost_escape_time = 65.0
+    match_points = [0, 0, 0, 0]
     tag_lock = 0.0
     crown_pending = false
     elimination_order.clear()
@@ -546,6 +557,14 @@ func _start_game(game_mode: Mode) -> void:
         color_pad_timer = 4.0
         color_pad_round = 1
         color_pad_target = rng.randi_range(0, COLOR_PAD_POSITIONS.size() - 1)
+    elif mode == Mode.GHOST_TAG:
+        match_time = ghost_escape_time
+        var first_ghost := rng.randi_range(0, players.size() - 1)
+        players[first_ghost].is_ghost = true
+        players[first_ghost].ghosted_at = 0.0
+        ghost_order.append(first_ghost)
+        banner = "%s IS THE FIRST GHOST!" % players[first_ghost].name.to_upper()
+        banner_time = 1.8
     elif mode == Mode.MIRROR_TUG:
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
@@ -575,7 +594,9 @@ func _create_players() -> void:
             "carrying": false,
             "hits": 0,
             "hit_lock": 0.0,
-            "pad_misses": 0
+            "pad_misses": 0,
+            "is_ghost": false,
+            "ghosted_at": -1.0
         })
 
 func _create_rooftop() -> void:
@@ -686,6 +707,8 @@ func _update_players(delta: float) -> void:
             var direction := _player_direction(i)
             var stats: Dictionary = p.character
             var speed := 220.0 * float(stats.speed)
+            if mode == Mode.GHOST_TAG:
+                speed *= 0.90 if bool(p.is_ghost) else 1.08
             if mode == Mode.CROWN and i == crown_holder:
                 speed *= 1.10
             if p.dash > 0.0:
@@ -714,6 +737,34 @@ func _update_players(delta: float) -> void:
 
 func _use_ability(player_index: int) -> void:
     var p: Dictionary = players[player_index]
+    if mode == Mode.GHOST_TAG:
+        if not bool(p.is_ghost):
+            p.ability_cd = 1.2
+            p.dash = 0.20
+            var escape_direction := _player_direction(player_index)
+            if escape_direction != Vector2.ZERO:
+                p.vel = escape_direction * 440.0
+            players[player_index] = p
+            return
+        p.ability_cd = 1.45
+        var target_index := -1
+        var nearest := 142.0
+        var facing := _player_direction(player_index)
+        for j in range(players.size()):
+            if j == player_index or not players[j].alive or bool(players[j].is_ghost):
+                continue
+            var offset: Vector2 = players[j].pos - p.pos
+            var distance := offset.length()
+            if distance < nearest and (facing == Vector2.ZERO or offset.normalized().dot(facing) > 0.15):
+                nearest = distance
+                target_index = j
+        if target_index >= 0:
+            _convert_to_ghost(target_index, player_index)
+        else:
+            banner = "GHOST PULSE MISSED!"
+            banner_time = 0.45
+        players[player_index] = p
+        return
     var character_id: String = p.character.id
     match character_id:
         "pip":
@@ -1055,6 +1106,43 @@ func _update_color_pad_freeze(delta: float) -> void:
         color_pad_target = rng.randi_range(0, COLOR_PAD_POSITIONS.size() - 1)
     color_pad_timer = 4.0
 
+func _convert_to_ghost(target_index: int, source_index: int) -> void:
+    if target_index < 0 or target_index >= players.size() or bool(players[target_index].is_ghost):
+        return
+    var target: Dictionary = players[target_index]
+    target.is_ghost = true
+    target.ghosted_at = elapsed
+    target.stun = 0.55
+    target.vel = Vector2.ZERO
+    players[target_index] = target
+    if not ghost_order.has(target_index):
+        ghost_order.append(target_index)
+    banner = "%s JOINED THE GHOSTS!" % target.name.to_upper()
+    banner_time = 1.0
+    _trigger_haptic(45)
+
+func _update_ghost_tag(delta: float) -> void:
+    match_time -= delta
+    ghost_attack_lock = maxf(0.0, ghost_attack_lock - delta)
+    # Touching a runner converts them; the ghost's pulse ability gives it a short-range tag.
+    for i in range(players.size()):
+        if not players[i].alive or not bool(players[i].is_ghost):
+            continue
+        for j in range(players.size()):
+            if i == j or not players[j].alive or bool(players[j].is_ghost):
+                continue
+            if players[i].pos.distance_to(players[j].pos) <= PLAYER_RADIUS * 1.55:
+                _convert_to_ghost(j, i)
+                break
+    var runners := 0
+    for p in players:
+        if p.alive and not bool(p.is_ghost):
+            runners += 1
+    if runners == 0:
+        _finish_match("The ghosts caught everyone!")
+    elif match_time <= 0.0:
+        _finish_match("The runners escaped the ghost outbreak!")
+
 func _update_mirror_tug(delta: float) -> void:
     # Players push the shared core by running into it; damping keeps the contest readable.
     for i in range(players.size()):
@@ -1099,6 +1187,8 @@ func _check_match_end() -> void:
     if screen != Screen.PLAYING:
         return
     if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
+        return
+    if mode == Mode.GHOST_TAG:
         return
     if mode == Mode.COLOR_PAD_FREEZE:
         var pad_survivors := _alive_indices()
@@ -1164,8 +1254,7 @@ func _finish_match(message: String) -> void:
         return
     screen = Screen.RESULTS
     result_text = message
-    if cup_active:
-        _award_cup_points()
+    _award_match_points()
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_method("set_keep_screen_on"):
         platform.set_keep_screen_on(false)
@@ -1211,6 +1300,10 @@ func _finish_match(message: String) -> void:
         row.add_child(name_label)
         var points_label := Label.new()
         if cup_active:
+            points_label.text = "%d CUP PTS (+%d)" % [int(cup_points[player_index]), int(match_points[player_index])]
+        else:
+            points_label.text = "%d MATCH PTS" % int(match_points[player_index])
+        if false:
             points_label.text = "%d CUP PTS" % int(cup_points[player_index])
         elif mode == Mode.METEOR:
             points_label.text = "%d STARS" % int(p.score)
@@ -1263,6 +1356,22 @@ func _get_results_ranking() -> Array[int]:
                 return a < b
             return int(cup_points[a]) > int(cup_points[b])
         )
+    elif mode == Mode.GHOST_TAG:
+        var runners: Array[int] = []
+        for i in range(players.size()):
+            if not bool(players[i].is_ghost):
+                runners.append(i)
+        if match_time <= 0.0:
+            ranking = runners
+            for i in range(ghost_order.size() - 1, -1, -1):
+                if not ranking.has(ghost_order[i]):
+                    ranking.append(ghost_order[i])
+        else:
+            for i in range(ghost_order.size() - 1, -1, -1):
+                ranking.append(ghost_order[i])
+            for i in range(players.size()):
+                if not ranking.has(i):
+                    ranking.append(i)
     elif mode == Mode.COLOR_PAD_FREEZE:
         ranking.sort_custom(func(a: int, b: int) -> bool:
             if players[a].alive != players[b].alive:
@@ -1286,6 +1395,8 @@ func _get_results_ranking() -> Array[int]:
             return int(players[a].score) > int(players[b].score)
         )
     elif mode == Mode.MIRROR_TUG:
+        if result_text.contains("draw"):
+            return ranking
         var winner_index := 1 if result_text.contains("P2 wins") else 0
         ranking.erase(winner_index)
         ranking.push_front(winner_index)
@@ -1307,6 +1418,47 @@ func _get_results_ranking() -> Array[int]:
             if not ranking.has(i):
                 ranking.append(i)
     return ranking
+
+func _players_tied(a: int, b: int) -> bool:
+    if a == b:
+        return true
+    if cup_active:
+        return int(cup_points[a]) == int(cup_points[b])
+    match mode:
+        Mode.GHOST_TAG:
+            if match_time <= 0.0:
+                return not bool(players[a].is_ghost) and not bool(players[b].is_ghost)
+            return false
+        Mode.METEOR, Mode.RELAY_CRATE:
+            return int(players[a].score) == int(players[b].score)
+        Mode.COLOR_PAD_FREEZE:
+            return players[a].alive == players[b].alive and int(players[a].score) == int(players[b].score) and int(players[a].pad_misses) == int(players[b].pad_misses)
+        Mode.RICOCHET_DODGE:
+            return players[a].alive == players[b].alive and int(players[a].hits) == int(players[b].hits)
+        Mode.TWIN_SWITCH:
+            return int(duel_switch_points[a]) == int(duel_switch_points[b])
+        Mode.MIRROR_TUG:
+            return result_text.contains("draw")
+        _:
+            return players[a].alive and players[b].alive
+
+func _award_match_points() -> void:
+    match_points = [0, 0, 0, 0]
+    cup_round_awards = [0, 0, 0, 0]
+    var ranking := _get_results_ranking()
+    var place := 0
+    while place < ranking.size():
+        var end_place := place + 1
+        while end_place < ranking.size() and _players_tied(ranking[place], ranking[end_place]):
+            end_place += 1
+        var award := [3, 2, 1, 0][mini(place, 3)]
+        for index in range(place, end_place):
+            var player_index: int = ranking[index]
+            match_points[player_index] = award
+            cup_round_awards[player_index] = award
+            if cup_active:
+                cup_points[player_index] += award
+        place = end_place
 
 func _trigger_haptic(duration_ms: int = 35) -> void:
     var platform := get_node_or_null("/root/AndroidPlatform")
@@ -1382,7 +1534,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1396,6 +1548,11 @@ func _update_hud() -> void:
         sub_hud.text = "Ring radius %d  |  Time %02d  |  Stay inside!" % [roundi(bumper_ring_radius), ceili(maxf(0.0, match_time))]
     elif mode == Mode.RELAY_CRATE:
         sub_hud.text = "Deliveries: " + "  |  ".join(player_lines) + "  |  Time %02d" % ceili(maxf(0.0, match_time))
+    elif mode == Mode.GHOST_TAG:
+        var ghost_lines: Array[String] = []
+        for i in range(players.size()):
+            ghost_lines.append("P%d %s" % [i + 1, "GHOST" if players[i].is_ghost else "RUNNER"])
+        sub_hud.text = "ESCAPE THE GHOSTS  |  %02d s  |  %s" % [ceili(maxf(0.0, match_time)), "   ".join(ghost_lines)]
     elif mode == Mode.COLOR_PAD_FREEZE:
         var pad_lines: Array[String] = []
         for i in range(players.size()):
@@ -1444,6 +1601,11 @@ func _draw() -> void:
     elif mode == Mode.BUMPER_RING:
         draw_arc(Vector2(640.0, 360.0), bumper_ring_radius, 0.0, TAU, 96, Color("#ffe08a"), 7.0)
         draw_circle(Vector2(640.0, 360.0), 5.0, Color("#ffe08a"))
+    elif mode == Mode.GHOST_TAG:
+        draw_circle(Vector2(640, 360), 96.0, Color(0.45, 0.68, 0.95, 0.07))
+        for i in range(12):
+            var mote := Vector2(640, 360) + Vector2(cos(float(i) * TAU / 12.0), sin(float(i) * TAU / 12.0)) * (120.0 + float((i * 37) % 90))
+            draw_circle(mote, 3.0, Color(0.65, 0.83, 1.0, 0.35))
     elif mode == Mode.COLOR_PAD_FREEZE:
         for pad_index in range(COLOR_PAD_POSITIONS.size()):
             var pad_position: Vector2 = COLOR_PAD_POSITIONS[pad_index]
@@ -1497,7 +1659,12 @@ func _draw() -> void:
             continue
         var pos: Vector2 = p.pos
         draw_circle(pos + Vector2(0, 20), 24.0, Color(0, 0, 0, 0.28))
-        draw_circle(pos, PLAYER_RADIUS, _player_color(i))
+        draw_circle(pos, PLAYER_RADIUS, Color("#9cecff") if mode == Mode.GHOST_TAG and bool(p.is_ghost) else _player_color(i))
+        if mode == Mode.GHOST_TAG and bool(p.is_ghost):
+            draw_circle(pos + Vector2(0, -5), PLAYER_RADIUS + 7.0, Color(0.55, 0.9, 1.0, 0.25))
+            draw_arc(pos + Vector2(0, -5), PLAYER_RADIUS + 9.0, 0.0, TAU, 24, Color("#b8f3ff"), 3.0)
+            draw_circle(pos + Vector2(-6, -5), 3.0, Color("#253552"))
+            draw_circle(pos + Vector2(6, -5), 3.0, Color("#253552"))
         var hat_name: String = str(p.get("hat", "None"))
         match hat_name:
             "Beanie":
