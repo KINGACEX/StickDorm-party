@@ -24,6 +24,14 @@
 - [ ] Fuse expiry eliminates its holder.
 - [ ] Last survivor wins.
 
+## Party Cup
+- [ ] Start a cup with 2, 3, and 4 players.
+- [ ] Confirm the cup rotates Rooftop → Meteor Catch → Hot Potato Crown.
+- [ ] Confirm each round awards 5, 3, 2, and 1 points by placement.
+- [ ] Restarting a cup round does not award points a second time.
+- [ ] Continue through all three rounds and verify the champion uses cumulative points.
+- [ ] Verify a tied final score resolves consistently to the earliest player slot.
+
 ## Regression
 - [ ] Escape returns to menu.
 - [ ] Starting a new round resets scores, timers, and objects.
