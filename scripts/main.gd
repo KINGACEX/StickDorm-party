@@ -1361,13 +1361,17 @@ func _get_results_ranking() -> Array[int]:
             if not bool(players[i].is_ghost):
                 runners.append(i)
         if match_time <= 0.0:
+            # All runners who survive the timer share first place; earlier ghosts
+            # rank ahead of players they successfully converted.
             ranking = runners
-            for i in range(ghost_order.size() - 1, -1, -1):
-                if not ranking.has(ghost_order[i]):
-                    ranking.append(ghost_order[i])
+            for player_index in ghost_order:
+                if not ranking.has(player_index):
+                    ranking.append(player_index)
         else:
-            for i in range(ghost_order.size() - 1, -1, -1):
-                ranking.append(ghost_order[i])
+            # If every runner is converted, the first ghost wins the outbreak.
+            for player_index in ghost_order:
+                if not ranking.has(player_index):
+                    ranking.append(player_index)
             for i in range(players.size()):
                 if not ranking.has(i):
                     ranking.append(i)
