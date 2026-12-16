@@ -11,6 +11,7 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Bumper Ring Push: a shrinking circular arena where players bump opponents beyond the boundary.
 - Relay Crate Rush: collect crates from the arena and deliver them to your own colour-coded goal before the 60-second timer expires.
 - Ricochet Dodge: survive a 50-second round of bouncing discs; three hits eliminate a player.
+- Color Pad Freeze: reach the called colour pad every four seconds; three missed calls eliminate a player in a 48-second round.
 - Mirror Tug: two-player head-to-head core-pushing duel.
 - Twin Switch Sprint: two-player sequential checkpoint race.
 - Party Cup: a three-round tournament rotating through all minigames, with cumulative placement points and a final champion.
