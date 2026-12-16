@@ -22,6 +22,30 @@ jobs:
       # Keep this step after scene startup so regressions are isolated from import failures.
       - name: Run automated regression tests
         run: godot --headless --path . --script res://tests/regression.gd
+      - name: Install matching Godot Android export templates
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot-templates"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/Godot_v4.3-stable_export_templates.tpz" "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/Godot_v4.3-stable_export_templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          cp "$RUNNER_TEMP/godot-templates/templates/android_debug.apk" "$TEMPLATE_DIR/android_debug.apk"
+          cp "$RUNNER_TEMP/godot-templates/templates/android_release.apk" "$TEMPLATE_DIR/android_release.apk"
+          printf "4.3.stable" > "$TEMPLATE_DIR/version.txt"
+      - name: Configure Android SDK and Java paths for Godot
+        run: |
+          JAVA_BIN="$(readlink -f "$(command -v java)")"
+          JAVA_HOME_PATH="$(dirname "$(dirname "$JAVA_BIN")")"
+          test -x "$JAVA_HOME_PATH/bin/java"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME_PATH"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
       - name: Create temporary Android debug signing key
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/stickdorm-debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=StickDorm Party,C=US" -keyalg RSA -keysize 2048 -validity 10000
