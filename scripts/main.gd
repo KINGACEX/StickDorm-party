@@ -522,7 +522,7 @@ func _start_game(game_mode: Mode) -> void:
         platform.set_keep_screen_on(true)
     get_tree().paused = false
     pause_panel.visible = false
-    if game_mode == Mode.WALL_BOUNCE_VOLLEY:
+    if game_mode == Mode.WALL_BOUNCE_VOLLEY or game_mode == Mode.MIRROR_TUG or game_mode == Mode.TWIN_SWITCH:
         selected_players = 2
     mode = game_mode
     screen = Screen.PLAYING
@@ -1361,7 +1361,7 @@ func _update_wall_bounce_volley(delta: float) -> void:
         var offset_left: float = (duel_orb_pos.y - players[0].pos.y) / 90.0
         if absf(duel_orb_pos.y - players[0].pos.y) <= 74.0 + (42.0 if duel_volley_guard[0] > 0.0 else 0.0):
             duel_orb_pos.x = players[0].pos.x + 25.0
-            duel_orb_vel.x = absf(duel_orb_vel.x) * 1.035
+            duel_orb_vel.x = minf(absf(duel_orb_vel.x) * 1.035, 600.0)
             duel_orb_vel.y = clampf(duel_orb_vel.y + offset_left * 210.0 + players[0].vel.y * 0.18, -390.0, 390.0)
             _trigger_haptic(12)
         else:
@@ -1370,7 +1370,7 @@ func _update_wall_bounce_volley(delta: float) -> void:
         var offset_right: float = (duel_orb_pos.y - players[1].pos.y) / 90.0
         if absf(duel_orb_pos.y - players[1].pos.y) <= 74.0 + (42.0 if duel_volley_guard[1] > 0.0 else 0.0):
             duel_orb_pos.x = players[1].pos.x - 25.0
-            duel_orb_vel.x = -absf(duel_orb_vel.x) * 1.035
+            duel_orb_vel.x = -minf(absf(duel_orb_vel.x) * 1.035, 600.0)
             duel_orb_vel.y = clampf(duel_orb_vel.y + offset_right * 210.0 + players[1].vel.y * 0.18, -390.0, 390.0)
             _trigger_haptic(12)
         else:
