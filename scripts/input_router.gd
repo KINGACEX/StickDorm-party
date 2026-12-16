@@ -3,6 +3,12 @@ extends RefCounted
 ## Priority and dead-zone values intentionally preserve the original controls.
 
 const JOYSTICK_DEADZONE := 0.22
+const KEY_LAYOUTS := [
+    [KEY_A, KEY_D, KEY_W, KEY_S],
+    [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN],
+    [KEY_J, KEY_L, KEY_I, KEY_K],
+    [KEY_F, KEY_H, KEY_T, KEY_G]
+]
 
 var touch_vectors: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var touch_origins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -62,3 +68,34 @@ func handle_touch_event(event: InputEvent, player_count: int, stick_positions: A
             if touch_pointer_ids[i] == event.index:
                 touch_vectors[i] = ((event.position - touch_origins[i]) / 82.0).limit_length(1.0)
     return -1
+
+func keyboard_layout(player_index: int) -> Array:
+    if player_index < 0 or player_index >= KEY_LAYOUTS.size():
+        return []
+    return KEY_LAYOUTS[player_index]
+
+func keyboard_direction(player_index: int) -> Vector2:
+    var keys := keyboard_layout(player_index)
+    if keys.is_empty():
+        return Vector2.ZERO
+    var direction := Vector2.ZERO
+    if Input.is_key_pressed(keys[0]): direction.x -= 1.0
+    if Input.is_key_pressed(keys[1]): direction.x += 1.0
+    if Input.is_key_pressed(keys[2]): direction.y -= 1.0
+    if Input.is_key_pressed(keys[3]): direction.y += 1.0
+    return direction
+
+func gamepad_direction(player_index: int) -> Vector2:
+    var connected := Input.get_connected_joypads()
+    if player_index < 0 or player_index >= connected.size():
+        return Vector2.ZERO
+    var device_id: int = connected[player_index]
+    return Vector2(
+        Input.get_joy_axis(device_id, JOY_AXIS_LEFT_X),
+        Input.get_joy_axis(device_id, JOY_AXIS_LEFT_Y)
+    )
+
+func player_direction(player_index: int) -> Vector2:
+    if player_index < 0 or player_index >= touch_vectors.size():
+        return Vector2.ZERO
+    return resolve_direction(keyboard_direction(player_index), gamepad_direction(player_index), touch_vectors[player_index])
