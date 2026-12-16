@@ -961,7 +961,7 @@ func _draw() -> void:
         for i in range(4):
             draw_circle(TOUCH_STICKS[i], 64.0, Color(0.12, 0.18, 0.28, 0.72))
             draw_arc(TOUCH_STICKS[i], 64.0, 0.0, TAU, 40, PLAYER_COLORS[i], 3.0)
-            draw_circle(TOUCH_STICKS[i] + touch_vectors[i] * 48.0, 23.0, Color(COLORS[i], 0.85))
+            draw_circle(TOUCH_STICKS[i] + touch_vectors[i] * 48.0, 23.0, Color(PLAYER_COLORS[i], 0.85))
             draw_circle(TOUCH_ABILITIES[i], 38.0, Color(0.25, 0.3, 0.42, 0.88))
             draw_arc(TOUCH_ABILITIES[i], 38.0, 0.0, TAU, 32, Color("#ffe08a"), 3.0)
             draw_string(ThemeDB.fallback_font, TOUCH_ABILITIES[i] + Vector2(-9, 6), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
