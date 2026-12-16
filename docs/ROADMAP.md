@@ -3,12 +3,13 @@
 ## Stage 1 — Core prototype
 - [x] Godot 4 project skeleton.
 - [x] Four character data profiles.
-- [x] Three minigame prototypes.
+- [x] Three original party minigame prototypes.
+- [x] First two-player duel vertical slice: Mirror Tug and Twin Switch Sprint.
 - [x] Shared-screen player movement and basic HUD.
 - [ ] Open and validate in Godot 4.x; resolve parser/runtime issues.
 
 ## Stage 2 — Reusable architecture
-- Split player controller, input router, lobby, game manager, and minigame rules into independent scripts/scenes.
+- [ ] Split player controller, input router, lobby, game manager, and minigame rules into independent scripts/scenes.
 - [x] Add pause menu, resume, restart, rematch, and return-to-menu actions.
 - [x] Add three-round Party Cup progression and cumulative placement scoring.
 - [ ] Add further state-transition regression tests.
