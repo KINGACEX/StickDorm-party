@@ -815,6 +815,12 @@ func _resolve_player_contacts() -> void:
             var offset: Vector2 = b.pos - a.pos
             var distance := offset.length()
             if distance < PLAYER_RADIUS * 2.0 and distance > 0.01:
+                if mode == Mode.GHOST_TAG and bool(a.is_ghost) != bool(b.is_ghost):
+                    if bool(a.is_ghost):
+                        _convert_to_ghost(j, i)
+                    else:
+                        _convert_to_ghost(i, j)
+                    continue
                 var normal := offset / distance
                 var overlap := PLAYER_RADIUS * 2.0 - distance
                 a.pos -= normal * overlap * 0.5
@@ -1299,22 +1305,21 @@ func _finish_match(message: String) -> void:
         name_label.custom_minimum_size = Vector2(190, 36)
         row.add_child(name_label)
         var points_label := Label.new()
-        if cup_active:
-            points_label.text = "%d CUP PTS (+%d)" % [int(cup_points[player_index]), int(match_points[player_index])]
-        else:
-            points_label.text = "%d MATCH PTS" % int(match_points[player_index])
-        if false:
-            points_label.text = "%d CUP PTS" % int(cup_points[player_index])
-        elif mode == Mode.METEOR:
-            points_label.text = "%d STARS" % int(p.score)
+        var detail := ""
+        if mode == Mode.METEOR:
+            detail = "%d stars" % int(p.score)
         elif mode == Mode.RELAY_CRATE:
-            points_label.text = "%d DELIVERIES" % int(p.score)
+            detail = "%d deliveries" % int(p.score)
         elif mode == Mode.RICOCHET_DODGE:
-            points_label.text = "%d/3 HITS" % int(p.hits)
+            detail = "%d/3 hits" % int(p.hits)
         elif mode == Mode.COLOR_PAD_FREEZE:
-            points_label.text = "%d SAFE · %d MISSES" % [int(p.score), int(p.pad_misses)]
+            detail = "%d safe · %d misses" % [int(p.score), int(p.pad_misses)]
+        elif mode == Mode.GHOST_TAG:
+            detail = "Ghost" if bool(p.is_ghost) else "Escaped"
         else:
-            points_label.text = "WINNER" if place == 0 else ("SURVIVED" if p.alive else "ELIMINATED")
+            detail = "Survived" if p.alive else "Eliminated"
+        points_label.text = ("%d CUP PTS (+%d)" % [int(cup_points[player_index]), int(match_points[player_index])]) if cup_active else ("%d MATCH PTS" % int(match_points[player_index]))
+        points_label.text += "  ·  " + detail
         points_label.custom_minimum_size = Vector2(150, 36)
         points_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
         row.add_child(points_label)
@@ -1350,13 +1355,7 @@ func _get_results_ranking() -> Array[int]:
     var ranking: Array[int] = []
     for i in range(players.size()):
         ranking.append(i)
-    if cup_active:
-        ranking.sort_custom(func(a: int, b: int) -> bool:
-            if int(cup_points[a]) == int(cup_points[b]):
-                return a < b
-            return int(cup_points[a]) > int(cup_points[b])
-        )
-    elif mode == Mode.GHOST_TAG:
+    if mode == Mode.GHOST_TAG:
         var runners: Array[int] = []
         for i in range(players.size()):
             if not bool(players[i].is_ghost):
@@ -1422,8 +1421,6 @@ func _get_results_ranking() -> Array[int]:
 func _players_tied(a: int, b: int) -> bool:
     if a == b:
         return true
-    if cup_active:
-        return int(cup_points[a]) == int(cup_points[b])
     match mode:
         Mode.GHOST_TAG:
             if match_time <= 0.0:
@@ -1464,34 +1461,6 @@ func _trigger_haptic(duration_ms: int = 35) -> void:
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_method("vibrate_impact"):
         platform.vibrate_impact(duration_ms)
-
-func _award_cup_points() -> void:
-    var ranking: Array[int] = []
-    if mode == Mode.METEOR:
-        for i in range(players.size()):
-            ranking.append(i)
-        ranking.sort_custom(func(a: int, b: int) -> bool:
-            if int(players[a].score) == int(players[b].score):
-                return a < b
-            return int(players[a].score) > int(players[b].score)
-        )
-    else:
-        var alive := _alive_indices()
-        for i in alive:
-            ranking.append(i)
-        for i in range(elimination_order.size() - 1, -1, -1):
-            var player_index: int = elimination_order[i]
-            if not ranking.has(player_index):
-                ranking.append(player_index)
-        for i in range(players.size()):
-            if not ranking.has(i):
-                ranking.append(i)
-    var awards := [5, 3, 2, 1]
-    cup_round_awards = [0, 0, 0, 0]
-    for place in range(ranking.size()):
-        var points: int = awards[mini(place, awards.size() - 1)]
-        cup_points[ranking[place]] += points
-        cup_round_awards[ranking[place]] = points
 
 func _advance_cup() -> void:
     if not cup_active:
