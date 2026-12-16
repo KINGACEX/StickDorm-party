@@ -54,6 +54,14 @@
 - [ ] The target changes between calls, the timer ends after 48 seconds, and the winner is ranked by safe rounds.
 - [ ] Restarting resets the target, countdown, scores, misses, and elimination order.
 
+## Gem Hoard Scramble
+- [ ] Confirm the mode is selectable with 2, 3, and 4 players.
+- [ ] Common gems award exactly 1 point and golden gems award exactly 3 points.
+- [ ] Gems spawn within arena bounds, remain visible, and are collected only once.
+- [ ] The object count remains capped and the 60-second timer ends the round.
+- [ ] Players are ranked by gem points; equal scores share placement points.
+- [ ] Restarting resets gems, spawn timing, scores, and timer.
+
 ## Ghost Tag
 - [ ] Confirm the mode is selectable with 2, 3, and 4 players.
 - [ ] Exactly one random player starts as a ghost; all other players start as runners.
