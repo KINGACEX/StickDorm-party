@@ -18,3 +18,5 @@ jobs:
         run: godot --headless --editor --path . --quit
       - name: Launch main scene for headless smoke test
         run: godot --headless --path . --quit-after 3
+      - name: Run automated regression tests
+        run: godot --headless --path . --script res://tests/regression.gd
