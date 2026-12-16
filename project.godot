@@ -5,6 +5,7 @@ config_version=5
 config/name="StickDorm Party"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
+run/max_fps=60
 
 [display]
 window/size/viewport_width=1280
@@ -12,20 +13,15 @@ window/size/viewport_height=720
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 window/handheld/orientation=0
 
 [autoload]
 
 AndroidPlatform="*res://autoloads/android_platform_helper.gd"
 
-[application]
-run/max_fps=60
-
 [input_devices]
 pointing/emulate_mouse_from_touch=false
-
-[display]
-window/stretch/aspect="expand"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
