@@ -107,4 +107,15 @@ func _test_tie_aware_scoring() -> void:
     main.players.append({"score": 0})
     main._award_match_points()
     _expect(main.match_points == [3, 3, 1, 0], "Tied first place must share three points and skip second place.")
+    main.players = [{"score": 10}, {"score": 5}, {"score": 5}, {"score": 0}]
+    main._award_match_points()
+    _expect(main.match_points == [3, 2, 2, 0], "Tied second place must share two points and skip third place.")
+    main.players = [{"score": 10}, {"score": 8}, {"score": 5}, {"score": 5}]
+    main._award_match_points()
+    _expect(main.match_points == [3, 2, 1, 1], "Tied third place must share one point.")
+    main.cup_active = true
+    main.cup_points = [4, 4, 0, 0]
+    main.players = [{"score": 10}, {"score": 10}, {"score": 0}, {"score": 0}]
+    main._award_match_points()
+    _expect(main.cup_points == [7, 7, 1, 1], "Party Cup must accumulate tie-aware round awards exactly once.")
     main.free()
