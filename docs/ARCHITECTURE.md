@@ -33,6 +33,6 @@ Mode-specific movement modifiers, ability effects, collision response, and arena
 - Tie-aware placement points and Party Cup accumulation.
 - Laser Sweeper, Color Pad Freeze, Ghost Tag, and Bumper Ring timeout ranking.
 - Character roster order, positive base stats, deep-copy isolation, and wrapped lookup.
-- Headless integration launch of all 15 minigames, including automatic two-player duel sizing.
+- Headless integration launch plus one simulated gameplay frame for all 15 minigames, including automatic two-player duel sizing.
 
 Expand tests before moving additional responsibilities out of the main controller. Physical Android testing remains mandatory for multitouch, safe areas, frame pacing, controller behaviour, and touch feel.
