@@ -68,6 +68,8 @@ func _notification(what: int) -> void:
         _apply_safe_area_to_hud()
 
 func _apply_safe_area_to_hud() -> void:
+    if hud == null or sub_hud == null or pause_button == null:
+        return
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform == null or not platform.has_method("get_safe_area_rect"):
         return
