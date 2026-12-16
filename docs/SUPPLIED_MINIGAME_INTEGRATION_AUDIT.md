@@ -12,7 +12,7 @@ Integration will therefore be incremental: preserve the current build, implement
 - `project.godot` targets Godot 4.3 and has no `GameManager` autoload.
 - The current controller is a dictionary-based player simulation in `main.gd`; there is no `PartyPlayer.tscn` or `party_player.gd`.
 - Touch input is handled directly by `main.gd`; `FourPlayerCornerTouchController` is not present.
-- Eight party modes and two duel modes are currently wired into the menu and draw/update loop; Ghost Tag is an additional original mode outside the supplied 14-mode pack.
+Nine supplied party modes and two supplied duel modes are currently wired into the menu and draw/update loop; Ghost Tag is an additional original mode outside the supplied 14-mode pack.
 - The supplied scene paths for the ten party games and four duels do not exist yet.
 
 ## Important corrections before using the supplied code
@@ -48,7 +48,7 @@ Integration will therefore be incremental: preserve the current build, implement
 3. Wall Bounce Volley
 4. Shockwave Stand-Off
 
-The current playable roster contains nine of the fourteen supplied concepts: seven party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, Bumper Ring Push, Relay Crate Rush, Ricochet Dodge, and Color Pad Freeze) plus two duels (Mirror Tug and Twin Switch Sprint). Five supplied concepts remain unimplemented: three additional party modes and two duels. Ghost Tag and Laser Sweeper Hop are additional original modes outside that supplied pack. The game also includes a three-round Party Cup, tie-aware 3–2–1–0 placement scoring, a ranked results screen, player cosmetics, and initial Android platform handling.
+The current playable roster contains eleven of the fourteen supplied concepts: nine party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, Bumper Ring Push, Relay Crate Rush, Ricochet Dodge, Color Pad Freeze, Laser Sweeper Hop, and Gem Hoard Scramble) plus two duels (Mirror Tug and Twin Switch Sprint). Three supplied concepts remain unimplemented: Ghost Lantern Tag and two duels (Wall Bounce Volley and Shockwave Stand-Off). Ghost Tag is an additional original mode outside that supplied pack. The game also includes a three-round Party Cup, tie-aware 3–2–1–0 placement scoring, a ranked results screen, player cosmetics, and initial Android platform handling.
 
 ## Integration sequence
 
@@ -61,8 +61,9 @@ The current playable roster contains nine of the fourteen supplied concepts: sev
 - [x] Add Color Pad Freeze as the fourth additional party mode; gameplay acceptance and physical QA remain pending.
 - [x] Add Ghost Tag as an additional original party mode; gameplay acceptance and physical QA remain pending.
 - [x] Add Laser Sweeper Hop as an additional original party mode; gameplay acceptance and physical QA remain pending.
+- [x] Add Gem Hoard Scramble as the ninth supplied party mode; gameplay acceptance and physical QA remain pending.
 - [x] Replace placement awards with tie-aware 3–2–1–0 scoring for all modes.
-- [ ] Add remaining party modes in small batches, with a dedicated test for every mode.
+- [ ] Add Ghost Lantern Tag and the two remaining supplied duels in small batches, with a dedicated test for every mode.
 - [ ] Extract a shared player controller and input adapter only after parity with the current keyboard, touch, and gamepad controls is demonstrated.
 - [ ] Move to scene-based rotation only when every roster entry has a valid scene and automated smoke test.
 - [ ] Export and physically test an Android debug APK before calling the expanded roster playable.
