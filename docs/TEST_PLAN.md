@@ -176,9 +176,12 @@
 - [ ] GitHub Actions imports the project and parses all scripts.
 - [ ] GitHub Actions launches the main scene in headless mode.
 - [ ] Input priority remains keyboard → gamepad → touch.
+- [ ] P1–P4 keyboard movement and ability key mappings remain unchanged.
+- [ ] Gamepad X remains the ability button; unrelated buttons do not trigger abilities.
 - [ ] Gamepad drift below the 0.22 dead zone is ignored; active axes are capped and diagonals normalized.
 - [ ] Independent touch pointers remain bound to their original player until release.
 - [ ] Ability taps route to the correct player without releasing another player's joystick.
+- [ ] Touch routing safely bounds player slots when supplied position arrays are shorter than the selected player count.
 - [ ] Touch reset clears all active pointer assignments and vectors.
 - [ ] Player stun, ability, dash, hop and laser-lock timers decay and clamp at zero.
 - [ ] Player stun braking, acceleration and neutral friction retain their established rates.
