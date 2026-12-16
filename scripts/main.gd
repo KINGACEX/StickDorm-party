@@ -38,6 +38,7 @@ const TOUCH_ABILITIES := [Vector2(270, 605), Vector2(1010, 605), Vector2(270, 11
 var ui_layer: CanvasLayer
 var menu_panel: PanelContainer
 var pause_panel: PanelContainer
+var pause_button: Button
 var hud: Label
 var sub_hud: Label
 
@@ -96,6 +97,12 @@ func _input(event: InputEvent) -> void:
                 touch_vectors[i] = ((event.position - touch_origins[i]) / 82.0).limit_length(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventJoypadButton and event.pressed and screen == Screen.PLAYING:
+        var player_index := _joypad_player_index(event.device)
+        if player_index >= 0 and event.button_index == JOY_BUTTON_X:
+            ability_taps[player_index] = true
+        elif event.button_index == JOY_BUTTON_START:
+            _show_pause()
     if event is InputEventKey and event.pressed and not event.echo:
         var ability_keys := [KEY_V, KEY_CTRL, KEY_U, KEY_R]
         for i in range(ability_keys.size()):
@@ -122,6 +129,14 @@ func _build_ui() -> void:
     pause_panel.visible = false
     ui_layer.add_child(pause_panel)
 
+    pause_button = Button.new()
+    pause_button.text = "Ⅱ  PAUSE"
+    pause_button.position = Vector2(1110, 16)
+    pause_button.custom_minimum_size = Vector2(145, 44)
+    pause_button.visible = false
+    pause_button.pressed.connect(_show_pause)
+    ui_layer.add_child(pause_button)
+
     hud = Label.new()
     hud.position = Vector2(24, 14)
     hud.add_theme_font_size_override("font_size", 23)
@@ -145,6 +160,8 @@ func _clear_panel() -> VBoxContainer:
 func _show_menu() -> void:
     screen = Screen.MENU
     menu_panel.visible = true
+    pause_button.visible = false
+    pause_panel.visible = false
     hud.visible = false
     sub_hud.visible = true
     sub_hud.text = "Choose a player count and a mini-game."
@@ -288,6 +305,7 @@ func _start_game(game_mode: Mode) -> void:
     mode = game_mode
     screen = Screen.PLAYING
     menu_panel.visible = false
+    pause_button.visible = true
     hud.visible = true
     sub_hud.visible = true
     elapsed = 0.0
@@ -343,6 +361,13 @@ func _create_rooftop() -> void:
         var cell := Vector2i(1 + (i % 2) * 3, 1 + int(i / 2) * 2)
         players[i].pos = origin + Vector2(cell.x * 94 + 46, cell.y * 74 + 36)
 
+func _joypad_player_index(device_id: int) -> int:
+    var connected := Input.get_connected_joypads()
+    for i in range(mini(selected_players, connected.size())):
+        if connected[i] == device_id:
+            return i
+    return -1
+
 func _player_direction(player_index: int) -> Vector2:
     var key_sets := [
         [KEY_A, KEY_D, KEY_W, KEY_S],
@@ -356,6 +381,18 @@ func _player_direction(player_index: int) -> Vector2:
     if Input.is_key_pressed(keys[1]): direction.x += 1.0
     if Input.is_key_pressed(keys[2]): direction.y -= 1.0
     if Input.is_key_pressed(keys[3]): direction.y += 1.0
+    if direction == Vector2.ZERO:
+        var connected := Input.get_connected_joypads()
+        if player_index < connected.size():
+            var device_id: int = connected[player_index]
+            direction = Vector2(
+                Input.get_joy_axis(device_id, JOY_AXIS_LEFT_X),
+                Input.get_joy_axis(device_id, JOY_AXIS_LEFT_Y)
+            )
+            if direction.length() < 0.22:
+                direction = Vector2.ZERO
+            else:
+                direction = direction.limit_length(1.0)
     if direction == Vector2.ZERO:
         direction = touch_vectors[player_index]
     return direction.normalized() if direction.length() > 1.0 else direction
@@ -597,6 +634,7 @@ func _finish_match(message: String) -> void:
     screen = Screen.RESULTS
     result_text = message
     menu_panel.visible = true
+    pause_button.visible = false
     hud.visible = false
     sub_hud.visible = false
     var box := _clear_panel()
