@@ -6,7 +6,7 @@ const PLAYER_RADIUS := 22.0
 const PLAYER_COLORS := [Color("#4aa3ff"), Color("#f05b67"), Color("#69c779"), Color("#f3c94d")]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN }
+enum Mode { ROOFTOP, METEOR, CROWN, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -33,6 +33,11 @@ var cup_points := [0, 0, 0, 0]
 var cup_round_awards := [0, 0, 0, 0]
 var cup_modes := [Mode.ROOFTOP, Mode.METEOR, Mode.CROWN]
 var elimination_order: Array[int] = []
+var duel_orb_pos := Vector2(640, 360)
+var duel_orb_vel := Vector2.ZERO
+var duel_switch_progress := [0, 0]
+var duel_switch_points := [0, 0]
+const DUEL_SWITCHES := [Vector2(250, 160), Vector2(1030, 560), Vector2(1030, 160), Vector2(250, 560)]
 var rng := RandomNumberGenerator.new()
 var ability_taps := [false, false, false, false]
 var touch_vectors := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -66,6 +71,10 @@ func _process(delta: float) -> void:
                 _update_meteor(delta)
             Mode.CROWN:
                 _update_crown(delta)
+            Mode.MIRROR_TUG:
+                _update_mirror_tug(delta)
+            Mode.TWIN_SWITCH:
+                _update_twin_switch(delta)
         _check_match_end()
         _update_hud()
     queue_redraw()
@@ -237,6 +246,14 @@ func _show_menu() -> void:
     _add_game_button(box, "CRUMBLING ROOFTOP  ·  Survival", Mode.ROOFTOP)
     _add_game_button(box, "METEOR CATCH  ·  Score attack", Mode.METEOR)
     _add_game_button(box, "HOT POTATO CROWN  ·  Keep-away", Mode.CROWN)
+    if selected_players == 2:
+        var duel_label := Label.new()
+        duel_label.text = "HEAD-TO-HEAD DUELS"
+        duel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        duel_label.add_theme_color_override("font_color", Color("#ffe08a"))
+        box.add_child(duel_label)
+        _add_game_button(box, "MIRROR TUG  ·  Push the core", Mode.MIRROR_TUG)
+        _add_game_button(box, "TWIN SWITCH SPRINT  ·  Race", Mode.TWIN_SWITCH)
 
     var cup_button := Button.new()
     cup_button.text = "PARTY CUP  ·  3-round tournament"
@@ -360,6 +377,12 @@ func _start_game(game_mode: Mode) -> void:
         _create_rooftop()
     elif mode == Mode.CROWN:
         crown_holder = rng.randi_range(0, players.size() - 1)
+    elif mode == Mode.MIRROR_TUG:
+        duel_orb_pos = Vector2(640, 360)
+        duel_orb_vel = Vector2.ZERO
+    elif mode == Mode.TWIN_SWITCH:
+        duel_switch_progress = [0, 0]
+        duel_switch_points = [0, 0]
     _update_hud()
 
 func _create_players() -> void:
@@ -641,6 +664,39 @@ func _update_crown(delta: float) -> void:
         else:
             _check_match_end()
 
+func _update_mirror_tug(delta: float) -> void:
+    # Players push the shared core by running into it; damping keeps the contest readable.
+    for i in range(players.size()):
+        var p: Dictionary = players[i]
+        if not p.alive:
+            continue
+        var offset: Vector2 = duel_orb_pos - p.pos
+        if offset.length() < 48.0 and offset.length() > 0.01:
+            var push_strength := 520.0 + p.vel.length() * 0.35
+            duel_orb_vel += offset.normalized() * push_strength * delta
+    duel_orb_pos += duel_orb_vel * delta
+    duel_orb_vel = duel_orb_vel.move_toward(Vector2.ZERO, 300.0 * delta)
+    duel_orb_pos.y = clampf(duel_orb_pos.y, ARENA.position.y + 28.0, ARENA.end.y - 28.0)
+    if duel_orb_pos.x <= ARENA.position.x + 18.0:
+        _finish_match("%s scores! P2 wins Mirror Tug." % players[1].name)
+    elif duel_orb_pos.x >= ARENA.end.x - 18.0:
+        _finish_match("%s scores! P1 wins Mirror Tug." % players[0].name)
+
+func _update_twin_switch(_delta: float) -> void:
+    for i in range(2):
+        var p: Dictionary = players[i]
+        if not p.alive:
+            continue
+        var target_index: int = duel_switch_progress[i] % DUEL_SWITCHES.size()
+        if p.pos.distance_to(DUEL_SWITCHES[target_index]) <= 38.0:
+            duel_switch_progress[i] += 1
+            duel_switch_points[i] += 1
+            banner = "P%d SWITCH %d/5" % [i + 1, duel_switch_points[i]]
+            banner_time = 0.55
+            if duel_switch_points[i] >= 5:
+                _finish_match("%s wins Twin Switch Sprint!" % p.name)
+                return
+
 func _alive_indices() -> Array[int]:
     var alive: Array[int] = []
     for i in range(players.size()):
@@ -650,6 +706,8 @@ func _alive_indices() -> Array[int]:
 
 func _check_match_end() -> void:
     if screen != Screen.PLAYING:
+        return
+    if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
         return
     if mode == Mode.METEOR:
         if match_time <= 0.0:
@@ -790,7 +848,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -800,6 +858,10 @@ func _update_hud() -> void:
         sub_hud.text = "Time %02d  |  %s" % [ceili(maxf(0.0, match_time)), "     ".join(player_lines)]
     elif mode == Mode.CROWN:
         sub_hud.text = "Fuse %.1fs  |  Crown P%d  |  %s" % [maxf(0.0, crown_fuse), crown_holder + 1, "     ".join(player_lines)]
+    elif mode == Mode.MIRROR_TUG:
+        sub_hud.text = "Push the core to either goal line."
+    elif mode == Mode.TWIN_SWITCH:
+        sub_hud.text = "P1: %d/5 switches  |  P2: %d/5 switches" % [duel_switch_points[0], duel_switch_points[1]]
     else:
         sub_hud.text = "Last player on the rooftop wins  |  " + "     ".join(player_lines)
 
@@ -831,7 +893,7 @@ func _draw() -> void:
             else:
                 draw_circle(obj.pos, 21.0, Color("#e36b46"))
                 draw_circle(obj.pos + Vector2(-5, -6), 7.0, Color("#ffb45b"))
-    else:
+    elif mode == Mode.CROWN:
         if crown_holder < players.size() and players[crown_holder].alive:
             var crown_pos: Vector2 = players[crown_holder].pos + Vector2(0, -48)
             draw_colored_polygon(PackedVector2Array([
@@ -840,6 +902,18 @@ func _draw() -> void:
                 crown_pos + Vector2(17, 8)
             ]), Color("#ffd54f"))
             draw_rect(Rect2(crown_pos + Vector2(-17, 8), Vector2(34, 8)), Color("#e6a82d"), true)
+
+    elif mode == Mode.MIRROR_TUG:
+        draw_line(Vector2(ARENA.position.x + 18, ARENA.position.y), Vector2(ARENA.position.x + 18, ARENA.end.y), Color("#f05b67"), 5.0)
+        draw_line(Vector2(ARENA.end.x - 18, ARENA.position.y), Vector2(ARENA.end.x - 18, ARENA.end.y), Color("#4aa3ff"), 5.0)
+        draw_circle(duel_orb_pos, 23.0, Color("#ffd45c"))
+        draw_circle(duel_orb_pos, 12.0, Color("#fff4bf"))
+    elif mode == Mode.TWIN_SWITCH:
+        for i in range(2):
+            var target_index: int = duel_switch_progress[i] % DUEL_SWITCHES.size()
+            var target_pos: Vector2 = DUEL_SWITCHES[target_index]
+            draw_circle(target_pos, 28.0, PLAYER_COLORS[i])
+            draw_arc(target_pos, 36.0, 0.0, TAU, 32, Color.WHITE, 3.0)
 
     for i in range(players.size()):
         var p: Dictionary = players[i]
@@ -887,7 +961,7 @@ func _draw() -> void:
     if screen == Screen.PLAYING and DisplayServer.is_touchscreen_available():
         for i in range(4):
             draw_circle(TOUCH_STICKS[i], 64.0, Color(0.12, 0.18, 0.28, 0.72))
-            draw_arc(TOUCH_STICKS[i], 64.0, 0.0, TAU, 40, COLORS[i], 3.0)
+            draw_arc(TOUCH_STICKS[i], 64.0, 0.0, TAU, 40, PLAYER_COLORS[i], 3.0)
             draw_circle(TOUCH_STICKS[i] + touch_vectors[i] * 48.0, 23.0, Color(COLORS[i], 0.85))
             draw_circle(TOUCH_ABILITIES[i], 38.0, Color(0.25, 0.3, 0.42, 0.88))
             draw_arc(TOUCH_ABILITIES[i], 38.0, 0.0, TAU, 32, Color("#ffe08a"), 3.0)
