@@ -30,6 +30,14 @@
 - [ ] Last player inside the ring wins; if time expires, the player closest to the centre wins.
 - [ ] Confirm ring radius, timer, and results reset when starting another round.
 
+## Relay Crate Rush
+- [ ] Crates spawn in the arena and remain limited to a readable maximum count.
+- [ ] A player can carry only one crate at a time.
+- [ ] Carrying a crate to that player's colour-coded delivery zone awards exactly one point.
+- [ ] The carried crate follows its player; delivery removes it and new crates continue spawning.
+- [ ] The 60-second timer ends the round and ranks players by deliveries, with stable player-slot tie breaks.
+- [ ] Restarting the round resets crates, carrying state, score, and timer.
+
 ## Two-player duels
 - [ ] Select two players and verify the duel section appears in the lobby.
 - [ ] Mirror Tug: push the core to each goal and verify the correct player wins.
