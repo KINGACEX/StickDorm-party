@@ -3,7 +3,7 @@
 An original Godot 4 local multiplayer party-game collection for Android-first development.
 
 ## First playable slice
-- Four original characters: Pip, Bramble, Zuzu, and Mochi.
+- Four original characters: Pip, Bramble, Zuzu, and Mochi, with per-player colour and headgear selection saved locally.
 - 2–4 local players with per-player character selection; Mirror Tug and Twin Switch Sprint are currently offered for two-player matches.
 - Crumbling Rooftop: tile-collapse survival.
 - Meteor Catch: 45-second star collection and hazard dodge.
@@ -34,7 +34,7 @@ Escape or a connected controller's Start button opens the pause menu during a ma
 The first connected controllers are assigned to players in connection order. Use the left stick to move and the X button to activate the character ability. Start opens the pause menu. Controller hot-plug reassignment and per-player remapping are not yet implemented.
 
 ## Project status
-This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller hot-plug reassignment and remapping, audio, character animations, persistent cosmetic loadouts, Android export presets (including the Vibrate permission), and physical-device QA remain to be implemented. The Android platform helper now handles system Back, safe-area-aware HUD positioning, screen-awake behavior, and short haptic feedback. Android rendering remains on GL Compatibility for broader low-end device support; the project targets 60 FPS but this is not a measured performance guarantee. Initial connection-order gamepad assignment is available. The project has not yet been verified by running it in the Godot editor.
+This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller hot-plug reassignment and remapping, audio, character animations, additional settings screens and audio controls, Android export presets (including the Vibrate permission), and physical-device QA remain to be implemented. The Android platform helper now handles system Back, safe-area-aware HUD positioning, screen-awake behavior, and short haptic feedback. Android rendering remains on GL Compatibility for broader low-end device support; the project targets 60 FPS but this is not a measured performance guarantee. Initial connection-order gamepad assignment is available. The project has not yet been verified by running it in the Godot editor.
 
 ## Original-IP boundary
 The project uses original character concepts and code. It does not include Stickman Party proprietary assets, source code, branding, or extracted content.
