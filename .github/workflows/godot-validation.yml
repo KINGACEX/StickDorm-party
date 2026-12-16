@@ -22,3 +22,21 @@ jobs:
       # Keep this step after scene startup so regressions are isolated from import failures.
       - name: Run automated regression tests
         run: godot --headless --path . --script res://tests/regression.gd
+      - name: Create temporary Android debug signing key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/stickdorm-debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=StickDorm Party,C=US" -keyalg RSA -keysize 2048 -validity 10000
+      - name: Export Android debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/stickdorm-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android Debug" build/android/StickDormParty-debug.apk
+      - name: Upload private Android test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StickDormParty-android-debug
+          path: build/android/StickDormParty-debug.apk
+          if-no-files-found: error
+          retention-days: 7
