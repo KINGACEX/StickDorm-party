@@ -29,3 +29,15 @@ Four joystick zones are placed at the screen corners. Four ability buttons sit i
 - The current zones are fixed to the 1280x720 logical viewport.
 - Basic gamepad support assigns connected controllers to players in connection order. The left stick moves, X activates the ability, and Start pauses. Hot-plug reassignment and remapping are not yet implemented.
 - No APK build or physical-device test has been completed.
+
+
+## Current Android integration
+- The project remains landscape at a 1280×720 logical viewport, uses `canvas_items` stretching with `expand`, and keeps GL Compatibility for broad Android GPU support.
+- The frame-rate cap is configured to 60 FPS. This is a target cap, not a verified performance result; profile on the actual target phone.
+- Mouse emulation from touch is disabled so touch interactions are not duplicated as mouse clicks.
+- `AndroidPlatform` is registered as an autoload. It handles Android system Back, screen-awake behavior, safe-area measurements, and short haptic pulses.
+- The main HUD and Pause control are positioned using the safe-area rectangle. The playfield and touch zones still need validation on phones with cutouts and unusual aspect ratios.
+- Player colours and headgear are saved in `user://stickdorm_cosmetics.cfg`.
+
+## Export preset permission
+In the Android export preset, enable **Vibrate** under Permissions before exporting. The permission is not embedded by the source script alone. No export preset, APK, signing key, or Android SDK path is committed by this change.
