@@ -92,7 +92,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
-        var ability_keys := [KEY_V, KEY_ENTER, KEY_U, KEY_R]
+        var ability_keys := [KEY_V, KEY_CTRL, KEY_U, KEY_R]
         for i in range(ability_keys.size()):
             if event.keycode == ability_keys[i]:
                 ability_taps[i] = true
