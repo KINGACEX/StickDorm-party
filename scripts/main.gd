@@ -1,6 +1,8 @@
 extends Node2D
 
 const CharacterData = preload("res://scripts/character_data.gd")
+const InputRouter = preload("res://scripts/input_router.gd")
+const PlayerController = preload("res://scripts/player_controller.gd")
 const ARENA := Rect2(150, 100, 980, 520)
 const PLAYER_RADIUS := 22.0
 const PLAYER_COLORS := [Color("#4aa3ff"), Color("#f05b67"), Color("#69c779"), Color("#f3c94d")]
@@ -11,6 +13,9 @@ const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector
 
 enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, GEM_HOARD, GHOST_LANTERN_TAG, WALL_BOUNCE_VOLLEY, SHOCKWAVE_STAND_OFF, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
+
+var input_router := InputRouter.new()
+var player_controller := PlayerController.new()
 
 var screen := Screen.MENU
 var mode := Mode.ROOFTOP
@@ -732,11 +737,7 @@ func _touch_ability_position(player_index: int) -> Vector2:
             return safe.end - Vector2(inset.x, safe.size.y - inset.y)
 
 func _joypad_player_index(device_id: int) -> int:
-    var connected := Input.get_connected_joypads()
-    for i in range(mini(selected_players, connected.size())):
-        if connected[i] == device_id:
-            return i
-    return -1
+    return input_router.joypad_player_index(device_id, selected_players)
 
 func _player_direction(player_index: int) -> Vector2:
     var key_sets := [
@@ -746,26 +747,20 @@ func _player_direction(player_index: int) -> Vector2:
         [KEY_F, KEY_H, KEY_T, KEY_G]
     ]
     var keys: Array = key_sets[player_index]
-    var direction := Vector2.ZERO
-    if Input.is_key_pressed(keys[0]): direction.x -= 1.0
-    if Input.is_key_pressed(keys[1]): direction.x += 1.0
-    if Input.is_key_pressed(keys[2]): direction.y -= 1.0
-    if Input.is_key_pressed(keys[3]): direction.y += 1.0
-    if direction == Vector2.ZERO:
-        var connected := Input.get_connected_joypads()
-        if player_index < connected.size():
-            var device_id: int = connected[player_index]
-            direction = Vector2(
-                Input.get_joy_axis(device_id, JOY_AXIS_LEFT_X),
-                Input.get_joy_axis(device_id, JOY_AXIS_LEFT_Y)
-            )
-            if direction.length() < 0.22:
-                direction = Vector2.ZERO
-            else:
-                direction = direction.limit_length(1.0)
-    if direction == Vector2.ZERO:
-        direction = touch_vectors[player_index]
-    return direction.normalized() if direction.length() > 1.0 else direction
+    var keyboard := Vector2.ZERO
+    if Input.is_key_pressed(keys[0]): keyboard.x -= 1.0
+    if Input.is_key_pressed(keys[1]): keyboard.x += 1.0
+    if Input.is_key_pressed(keys[2]): keyboard.y -= 1.0
+    if Input.is_key_pressed(keys[3]): keyboard.y += 1.0
+    var joystick := Vector2.ZERO
+    var connected := Input.get_connected_joypads()
+    if player_index < connected.size():
+        var device_id: int = connected[player_index]
+        joystick = Vector2(
+            Input.get_joy_axis(device_id, JOY_AXIS_LEFT_X),
+            Input.get_joy_axis(device_id, JOY_AXIS_LEFT_Y)
+        )
+    return input_router.resolve_direction(keyboard, joystick, touch_vectors[player_index])
 
 func _ability_just_pressed(player_index: int) -> bool:
     var pressed := ability_taps[player_index]
@@ -777,14 +772,10 @@ func _update_players(delta: float) -> void:
         var p: Dictionary = players[i]
         if not p.alive:
             continue
-        p.stun = maxf(0.0, p.stun - delta)
-        p.ability_cd = maxf(0.0, p.ability_cd - delta)
-        p.dash = maxf(0.0, p.dash - delta)
-        p.hop_time = maxf(0.0, float(p.hop_time) - delta)
-        p.laser_lock = maxf(0.0, float(p.laser_lock) - delta)
+        p = player_controller.tick_timers(p, delta)
 
         if p.stun > 0.0:
-            p.vel = p.vel.move_toward(Vector2.ZERO, 650.0 * delta)
+            p = player_controller.apply_stun_braking(p, delta)
         else:
             var direction := _player_direction(i)
             var stats: Dictionary = p.character
@@ -795,10 +786,9 @@ func _update_players(delta: float) -> void:
                 speed *= 1.10
             if p.dash > 0.0:
                 speed = 420.0
-            p.vel = p.vel.move_toward(direction * speed, 1100.0 * delta)
-            if direction == Vector2.ZERO:
-                p.vel = p.vel.move_toward(Vector2.ZERO, 900.0 * delta)
+            p = player_controller.apply_movement(p, direction, speed, delta)
             if _ability_just_pressed(i) and p.ability_cd <= 0.0:
+                players[i] = p
                 _use_ability(i)
                 p = players[i]
 
