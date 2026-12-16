@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -40,6 +40,9 @@ var color_pad_round := 0
 var ghost_attack_lock := 0.0
 var ghost_order: Array[int] = []
 var ghost_escape_time := 65.0
+var laser_angle := 0.0
+var laser_speed := 0.82
+var laser_hits_to_eliminate := 3
 var match_points := [0, 0, 0, 0]
 const COLOR_PAD_POSITIONS := [Vector2(400, 235), Vector2(880, 235), Vector2(400, 485), Vector2(880, 485)]
 const COLOR_PAD_COLORS := [Color("#f05b67"), Color("#4aa3ff"), Color("#58c98b"), Color("#f0c45b")]
@@ -131,6 +134,8 @@ func _process(delta: float) -> void:
                 _update_color_pad_freeze(delta)
             Mode.GHOST_TAG:
                 _update_ghost_tag(delta)
+            Mode.LASER_SWEEPER_HOP:
+                _update_laser_sweeper_hop(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -348,6 +353,7 @@ func _show_menu() -> void:
     _add_game_button(box, "RICOCHET DODGE  ·  Survive the bouncing discs", Mode.RICOCHET_DODGE)
     _add_game_button(box, "COLOR PAD FREEZE  ·  Find the called colour", Mode.COLOR_PAD_FREEZE)
     _add_game_button(box, "GHOST TAG  ·  Run, chase and infect", Mode.GHOST_TAG)
+    _add_game_button(box, "LASER SWEEPER HOP  ·  Time your jumps", Mode.LASER_SWEEPER_HOP)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -520,6 +526,7 @@ func _start_game(game_mode: Mode) -> void:
     ghost_attack_lock = 0.0
     ghost_order.clear()
     ghost_escape_time = 65.0
+    laser_angle = rng.randf_range(0.0, TAU)
     match_points = [0, 0, 0, 0]
     tag_lock = 0.0
     crown_pending = false
@@ -565,6 +572,11 @@ func _start_game(game_mode: Mode) -> void:
         ghost_order.append(first_ghost)
         banner = "%s IS THE FIRST GHOST!" % players[first_ghost].name.to_upper()
         banner_time = 1.8
+    elif mode == Mode.LASER_SWEEPER_HOP:
+        match_time = 60.0
+        laser_angle = rng.randf_range(0.0, TAU)
+        for i in range(players.size()):
+            players[i].pos = SPAWNS[i]
     elif mode == Mode.MIRROR_TUG:
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
@@ -596,7 +608,10 @@ func _create_players() -> void:
             "hit_lock": 0.0,
             "pad_misses": 0,
             "is_ghost": false,
-            "ghosted_at": -1.0
+            "ghosted_at": -1.0,
+            "hop_time": 0.0,
+            "laser_lock": 0.0,
+            "laser_hits": 0
         })
 
 func _create_rooftop() -> void:
@@ -700,6 +715,8 @@ func _update_players(delta: float) -> void:
         p.stun = maxf(0.0, p.stun - delta)
         p.ability_cd = maxf(0.0, p.ability_cd - delta)
         p.dash = maxf(0.0, p.dash - delta)
+        p.hop_time = maxf(0.0, float(p.hop_time) - delta)
+        p.laser_lock = maxf(0.0, float(p.laser_lock) - delta)
 
         if p.stun > 0.0:
             p.vel = p.vel.move_toward(Vector2.ZERO, 650.0 * delta)
@@ -737,6 +754,12 @@ func _update_players(delta: float) -> void:
 
 func _use_ability(player_index: int) -> void:
     var p: Dictionary = players[player_index]
+    if mode == Mode.LASER_SWEEPER_HOP:
+        p.ability_cd = 1.65
+        p.hop_time = 0.58
+        p.vel += Vector2(0.0, -35.0)
+        players[player_index] = p
+        return
     if mode == Mode.GHOST_TAG:
         if not bool(p.is_ghost):
             p.ability_cd = 1.2
@@ -1149,6 +1172,34 @@ func _update_ghost_tag(delta: float) -> void:
     elif match_time <= 0.0:
         _finish_match("The runners escaped the ghost outbreak!")
 
+func _update_laser_sweeper_hop(delta: float) -> void:
+    match_time -= delta
+    laser_angle = fposmod(laser_angle + laser_speed * delta, TAU)
+    var centre := Vector2(640.0, 360.0)
+    var direction := Vector2(cos(laser_angle), sin(laser_angle))
+    var beam_start := centre - direction * 900.0
+    var beam_end := centre + direction * 900.0
+    for i in range(players.size()):
+        var p: Dictionary = players[i]
+        if not p.alive:
+            continue
+        if p.hop_time <= 0.0 and p.laser_lock <= 0.0:
+            var closest := Geometry2D.get_closest_point_to_segment(p.pos, beam_start, beam_end)
+            if p.pos.distance_to(closest) <= 25.0:
+                p.laser_hits = int(p.laser_hits) + 1
+                p.laser_lock = 0.9
+                p.stun = maxf(float(p.stun), 0.22)
+                banner = "P%d HIT! %d/%d" % [i + 1, p.laser_hits, laser_hits_to_eliminate]
+                banner_time = 0.65
+                _trigger_haptic(35)
+                if int(p.laser_hits) >= laser_hits_to_eliminate:
+                    p.alive = false
+                    if not elimination_order.has(i):
+                        elimination_order.append(i)
+                    banner = "P%d SWEPT OUT!" % (i + 1)
+                    banner_time = 1.0
+        players[i] = p
+
 func _update_mirror_tug(delta: float) -> void:
     # Players push the shared core by running into it; damping keeps the contest readable.
     for i in range(players.size()):
@@ -1195,6 +1246,17 @@ func _check_match_end() -> void:
     if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
         return
     if mode == Mode.GHOST_TAG:
+        return
+    if mode == Mode.LASER_SWEEPER_HOP:
+        var laser_survivors := _alive_indices()
+        if laser_survivors.size() <= 1:
+            _finish_match("%s wins Laser Sweeper Hop!" % players[laser_survivors[0]].name if laser_survivors.size() == 1 else "The laser swept everyone out!")
+        elif match_time <= 0.0:
+            var laser_winner: int = laser_survivors[0]
+            for player_index in laser_survivors:
+                if int(players[player_index].laser_hits) < int(players[laser_winner].laser_hits):
+                    laser_winner = player_index
+            _finish_match("%s survives with %d hits!" % [players[laser_winner].name, players[laser_winner].laser_hits])
         return
     if mode == Mode.COLOR_PAD_FREEZE:
         var pad_survivors := _alive_indices()
@@ -1316,6 +1378,8 @@ func _finish_match(message: String) -> void:
             detail = "%d safe · %d misses" % [int(p.score), int(p.pad_misses)]
         elif mode == Mode.GHOST_TAG:
             detail = "Ghost" if bool(p.is_ghost) else "Escaped"
+        elif mode == Mode.LASER_SWEEPER_HOP:
+            detail = "%d/%d hits" % [int(p.laser_hits), laser_hits_to_eliminate]
         else:
             detail = "Survived" if p.alive else "Eliminated"
         points_label.text = ("%d CUP PTS (+%d)" % [int(cup_points[player_index]), int(match_points[player_index])]) if cup_active else ("%d MATCH PTS" % int(match_points[player_index]))
@@ -1355,7 +1419,20 @@ func _get_results_ranking() -> Array[int]:
     var ranking: Array[int] = []
     for i in range(players.size()):
         ranking.append(i)
-    if mode == Mode.GHOST_TAG:
+    if mode == Mode.LASER_SWEEPER_HOP:
+        ranking.clear()
+        var laser_survivors := _alive_indices()
+        laser_survivors.sort_custom(func(a: int, b: int) -> bool:
+            if int(players[a].laser_hits) == int(players[b].laser_hits):
+                return a < b
+            return int(players[a].laser_hits) < int(players[b].laser_hits)
+        )
+        ranking.append_array(laser_survivors)
+        for i in range(elimination_order.size() - 1, -1, -1):
+            var eliminated_index: int = elimination_order[i]
+            if not ranking.has(eliminated_index):
+                ranking.append(eliminated_index)
+    elif mode == Mode.GHOST_TAG:
         var runners: Array[int] = []
         for i in range(players.size()):
             if not bool(players[i].is_ghost):
@@ -1426,6 +1503,8 @@ func _players_tied(a: int, b: int) -> bool:
     if a == b:
         return true
     match mode:
+        Mode.LASER_SWEEPER_HOP:
+            return players[a].alive and players[b].alive and int(players[a].laser_hits) == int(players[b].laser_hits)
         Mode.GHOST_TAG:
             if match_time <= 0.0:
                 return not bool(players[a].is_ghost) and not bool(players[b].is_ghost)
@@ -1510,7 +1589,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1524,6 +1603,11 @@ func _update_hud() -> void:
         sub_hud.text = "Ring radius %d  |  Time %02d  |  Stay inside!" % [roundi(bumper_ring_radius), ceili(maxf(0.0, match_time))]
     elif mode == Mode.RELAY_CRATE:
         sub_hud.text = "Deliveries: " + "  |  ".join(player_lines) + "  |  Time %02d" % ceili(maxf(0.0, match_time))
+    elif mode == Mode.LASER_SWEEPER_HOP:
+        var laser_lines: Array[String] = []
+        for i in range(players.size()):
+            laser_lines.append("P%d %d/%d hits%s" % [i + 1, players[i].laser_hits, laser_hits_to_eliminate, " OUT" if not players[i].alive else ""])
+        sub_hud.text = "HOP OVER THE SWEEPING BEAM  |  %02d s  |  %s" % [ceili(maxf(0.0, match_time)), "   ".join(laser_lines)]
     elif mode == Mode.GHOST_TAG:
         var ghost_lines: Array[String] = []
         for i in range(players.size()):
@@ -1577,6 +1661,13 @@ func _draw() -> void:
     elif mode == Mode.BUMPER_RING:
         draw_arc(Vector2(640.0, 360.0), bumper_ring_radius, 0.0, TAU, 96, Color("#ffe08a"), 7.0)
         draw_circle(Vector2(640.0, 360.0), 5.0, Color("#ffe08a"))
+    elif mode == Mode.LASER_SWEEPER_HOP:
+        var laser_centre := Vector2(640.0, 360.0)
+        var laser_direction := Vector2(cos(laser_angle), sin(laser_angle))
+        draw_circle(laser_centre, 30.0, Color("#f4b85c"))
+        draw_line(laser_centre - laser_direction * 900.0, laser_centre + laser_direction * 900.0, Color(1.0, 0.24, 0.32, 0.25), 30.0)
+        draw_line(laser_centre - laser_direction * 900.0, laser_centre + laser_direction * 900.0, Color("#ff6575"), 8.0)
+        draw_circle(laser_centre, 12.0, Color("#fff0b0"))
     elif mode == Mode.GHOST_TAG:
         draw_circle(Vector2(640, 360), 96.0, Color(0.45, 0.68, 0.95, 0.07))
         for i in range(12):
@@ -1636,6 +1727,9 @@ func _draw() -> void:
         var pos: Vector2 = p.pos
         draw_circle(pos + Vector2(0, 20), 24.0, Color(0, 0, 0, 0.28))
         draw_circle(pos, PLAYER_RADIUS, Color("#9cecff") if mode == Mode.GHOST_TAG and bool(p.is_ghost) else _player_color(i))
+        if mode == Mode.LASER_SWEEPER_HOP and float(p.hop_time) > 0.0:
+            draw_arc(pos, PLAYER_RADIUS + 13.0, 0.0, TAU, 32, Color("#fff0a6"), 5.0)
+            draw_circle(pos + Vector2(0, -25), 5.0 + 3.0 * sin(float(p.hop_time) * 10.0), Color("#fff0a6"))
         if mode == Mode.GHOST_TAG and bool(p.is_ghost):
             draw_circle(pos + Vector2(0, -5), PLAYER_RADIUS + 7.0, Color(0.55, 0.9, 1.0, 0.25))
             draw_arc(pos + Vector2(0, -5), PLAYER_RADIUS + 9.0, 0.0, TAU, 24, Color("#b8f3ff"), 3.0)
