@@ -4,12 +4,12 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 
 ## First playable slice
 - Four original characters: Pip, Bramble, Zuzu, and Mochi.
-- 2–4 local players.
+- 2–4 local players with per-player character selection.
 - Crumbling Rooftop: tile-collapse survival.
 - Meteor Catch: 45-second star collection and hazard dodge.
 - Hot Potato Crown: timed tag-and-keep-away elimination.
 - Shared-screen playfield, basic HUD, and results panel.
-- Four keyboard layouts plus four independent touch joystick/action zones.
+- Four keyboard layouts plus four independent touch joystick/action zones, with selectable character assignments.
 
 ## Run locally
 1. Install Godot 4.3 or newer.
