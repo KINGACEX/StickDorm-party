@@ -1,0 +1,32 @@
+# First-Pass Test Plan
+
+## Lobby
+- [ ] Select 2, 3, and 4 players.
+- [ ] Launch all three minigames from the menu.
+- [ ] Confirm player colours and character names are consistent.
+
+## Crumbling Rooftop
+- [ ] Move every player.
+- [ ] Tiles crack on first entry and disappear after about 1.5 seconds.
+- [ ] Players leaving the playable tile field are eliminated.
+- [ ] Last survivor wins.
+
+## Meteor Catch
+- [ ] Stars award +1.
+- [ ] Magma hazards apply -1 and a brief stun.
+- [ ] Round ends after 45 seconds.
+- [ ] Highest score wins.
+
+## Hot Potato Crown
+- [ ] Crown is visible over its current holder.
+- [ ] Bumping an active player passes the crown.
+- [ ] Tag cooldown prevents immediate bounce-back.
+- [ ] Fuse expiry eliminates its holder.
+- [ ] Last survivor wins.
+
+## Regression
+- [ ] Escape returns to menu.
+- [ ] Starting a new round resets scores, timers, and objects.
+- [ ] Eliminated players cannot move or receive points.
+- [ ] Check four simultaneous keyboard players.
+- [ ] Run project in Godot and record parser/runtime errors before calling this stage verified.
