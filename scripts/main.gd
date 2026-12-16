@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, GEM_HOARD, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, GEM_HOARD, GHOST_LANTERN_TAG, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -44,6 +44,9 @@ var laser_angle := 0.0
 var laser_speed := 0.82
 var laser_hits_to_eliminate := 3
 var gem_spawn_clock := 0.35
+var lantern_holder := 0
+var lantern_score_clock := 1.0
+var lantern_transfer_lock := 0.0
 var match_points := [0, 0, 0, 0]
 const COLOR_PAD_POSITIONS := [Vector2(400, 235), Vector2(880, 235), Vector2(400, 485), Vector2(880, 485)]
 const COLOR_PAD_COLORS := [Color("#f05b67"), Color("#4aa3ff"), Color("#58c98b"), Color("#f0c45b")]
@@ -139,6 +142,8 @@ func _process(delta: float) -> void:
                 _update_laser_sweeper_hop(delta)
             Mode.GEM_HOARD:
                 _update_gem_hoard(delta)
+            Mode.GHOST_LANTERN_TAG:
+                _update_ghost_lantern_tag(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -358,6 +363,7 @@ func _show_menu() -> void:
     _add_game_button(box, "GHOST TAG  ·  Run, chase and infect", Mode.GHOST_TAG)
     _add_game_button(box, "LASER SWEEPER HOP  ·  Time your jumps", Mode.LASER_SWEEPER_HOP)
     _add_game_button(box, "GEM HOARD SCRAMBLE  ·  Collect the treasure", Mode.GEM_HOARD)
+    _add_game_button(box, "GHOST LANTERN TAG  ·  Hold the light", Mode.GHOST_LANTERN_TAG)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -532,6 +538,9 @@ func _start_game(game_mode: Mode) -> void:
     ghost_escape_time = 65.0
     laser_angle = rng.randf_range(0.0, TAU)
     gem_spawn_clock = 0.35
+    lantern_holder = 0
+    lantern_score_clock = 1.0
+    lantern_transfer_lock = 0.0
     match_points = [0, 0, 0, 0]
     tag_lock = 0.0
     crown_pending = false
@@ -586,6 +595,14 @@ func _start_game(game_mode: Mode) -> void:
         match_time = 60.0
         for i in range(players.size()):
             players[i].pos = SPAWNS[i]
+    elif mode == Mode.GHOST_LANTERN_TAG:
+        match_time = 60.0
+        lantern_holder = rng.randi_range(0, players.size() - 1)
+        lantern_score_clock = 1.0
+        for i in range(players.size()):
+            players[i].pos = SPAWNS[i]
+        banner = "%s STARTS WITH THE LANTERN!" % players[lantern_holder].name.to_upper()
+        banner_time = 1.5
     elif mode == Mode.MIRROR_TUG:
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
@@ -763,6 +780,21 @@ func _update_players(delta: float) -> void:
 
 func _use_ability(player_index: int) -> void:
     var p: Dictionary = players[player_index]
+    if mode == Mode.GHOST_LANTERN_TAG:
+        if player_index == lantern_holder:
+            p.ability_cd = 4.0
+            p.dash = 0.28
+            var burst_direction := _player_direction(player_index)
+            if burst_direction != Vector2.ZERO:
+                p.vel = burst_direction * 460.0
+        else:
+            p.ability_cd = 2.0
+            var chase_direction := (players[lantern_holder].pos - p.pos).normalized() if lantern_holder >= 0 and lantern_holder < players.size() else Vector2.ZERO
+            if chase_direction != Vector2.ZERO:
+                p.vel = chase_direction * 400.0
+                p.dash = 0.18
+        players[player_index] = p
+        return
     if mode == Mode.LASER_SWEEPER_HOP:
         p.ability_cd = 1.65
         p.hop_time = 0.58
@@ -1181,6 +1213,52 @@ func _update_ghost_tag(delta: float) -> void:
     elif match_time <= 0.0:
         _finish_match("The runners escaped the ghost outbreak!")
 
+func _update_ghost_lantern_tag(delta: float) -> void:
+    match_time -= delta
+    lantern_transfer_lock = maxf(0.0, lantern_transfer_lock - delta)
+    lantern_score_clock -= delta
+    if lantern_score_clock <= 0.0:
+        if lantern_holder >= 0 and lantern_holder < players.size() and players[lantern_holder].alive:
+            players[lantern_holder].score = int(players[lantern_holder].score) + 1
+        lantern_score_clock += 1.0
+    if lantern_transfer_lock <= 0.0 and lantern_holder >= 0 and lantern_holder < players.size():
+        var holder: Dictionary = players[lantern_holder]
+        if not holder.alive:
+            var next_holder := -1
+            var nearest_distance := INF
+            for i in range(players.size()):
+                if i == lantern_holder or not players[i].alive:
+                    continue
+                var distance: float = players[i].pos.distance_to(holder.pos)
+                if distance < nearest_distance:
+                    nearest_distance = distance
+                    next_holder = i
+            if next_holder >= 0:
+                _transfer_lantern(next_holder)
+        else:
+            for i in range(players.size()):
+                if i == lantern_holder or not players[i].alive:
+                    continue
+                if players[i].pos.distance_to(holder.pos) <= PLAYER_RADIUS * 1.65:
+                    _transfer_lantern(i)
+                    break
+    if match_time <= 0.0:
+        var winner := 0
+        for i in range(1, players.size()):
+            if int(players[i].score) > int(players[winner].score):
+                winner = i
+        _finish_match("%s wins Ghost Lantern Tag with %d seconds held!" % [players[winner].name, players[winner].score])
+
+func _transfer_lantern(new_holder: int) -> void:
+    if new_holder < 0 or new_holder >= players.size() or new_holder == lantern_holder:
+        return
+    lantern_holder = new_holder
+    lantern_transfer_lock = 0.8
+    lantern_score_clock = 1.0
+    banner = "%s HAS THE LANTERN!" % players[new_holder].name.to_upper()
+    banner_time = 0.8
+    _trigger_haptic(28)
+
 func _update_gem_hoard(delta: float) -> void:
     match_time -= delta
     gem_spawn_clock -= delta
@@ -1289,6 +1367,8 @@ func _check_match_end() -> void:
     if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
         return
     if mode == Mode.GHOST_TAG:
+        return
+    if mode == Mode.GHOST_LANTERN_TAG:
         return
     if mode == Mode.GEM_HOARD:
         if match_time <= 0.0:
@@ -1425,6 +1505,8 @@ func _finish_match(message: String) -> void:
             detail = "%d deliveries" % int(p.score)
         elif mode == Mode.GEM_HOARD:
             detail = "%d gem points" % int(p.score)
+        elif mode == Mode.GHOST_LANTERN_TAG:
+            detail = "%d seconds held" % int(p.score)
         elif mode == Mode.RICOCHET_DODGE:
             detail = "%d/3 hits" % int(p.hits)
         elif mode == Mode.COLOR_PAD_FREEZE:
@@ -1535,7 +1617,7 @@ func _get_results_ranking() -> Array[int]:
                 return a < b
             return int(players[a].hits) < int(players[b].hits)
         )
-    elif mode == Mode.METEOR or mode == Mode.RELAY_CRATE or mode == Mode.GEM_HOARD:
+    elif mode == Mode.METEOR or mode == Mode.RELAY_CRATE or mode == Mode.GEM_HOARD or mode == Mode.GHOST_LANTERN_TAG:
         ranking.sort_custom(func(a: int, b: int) -> bool:
             if int(players[a].score) == int(players[b].score):
                 return a < b
@@ -1578,7 +1660,7 @@ func _players_tied(a: int, b: int) -> bool:
             if match_time <= 0.0:
                 return not bool(players[a].is_ghost) and not bool(players[b].is_ghost)
             return false
-        Mode.METEOR, Mode.RELAY_CRATE, Mode.GEM_HOARD:
+        Mode.METEOR, Mode.RELAY_CRATE, Mode.GEM_HOARD, Mode.GHOST_LANTERN_TAG:
             return int(players[a].score) == int(players[b].score)
         Mode.COLOR_PAD_FREEZE:
             return players[a].alive == players[b].alive and int(players[a].score) == int(players[b].score) and int(players[a].pad_misses) == int(players[b].pad_misses)
@@ -1658,7 +1740,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "GEM HOARD SCRAMBLE", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "GEM HOARD SCRAMBLE", "GHOST LANTERN TAG", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1674,6 +1756,8 @@ func _update_hud() -> void:
         sub_hud.text = "Deliveries: " + "  |  ".join(player_lines) + "  |  Time %02d" % ceili(maxf(0.0, match_time))
     elif mode == Mode.GEM_HOARD:
         sub_hud.text = "COLLECT GEMS  ·  GOLD = 3 POINTS  ·  %02d s  ·  " % ceili(maxf(0.0, match_time)) + "   ".join(player_lines)
+    elif mode == Mode.GHOST_LANTERN_TAG:
+        sub_hud.text = "HOLD THE LANTERN TO SCORE  ·  P%d CARRIES IT  ·  %02d s  ·  " % [lantern_holder + 1, ceili(maxf(0.0, match_time))] + "   ".join(player_lines)
     elif mode == Mode.LASER_SWEEPER_HOP:
         var laser_lines: Array[String] = []
         for i in range(players.size()):
@@ -1732,6 +1816,13 @@ func _draw() -> void:
     elif mode == Mode.BUMPER_RING:
         draw_arc(Vector2(640.0, 360.0), bumper_ring_radius, 0.0, TAU, 96, Color("#ffe08a"), 7.0)
         draw_circle(Vector2(640.0, 360.0), 5.0, Color("#ffe08a"))
+    elif mode == Mode.GHOST_LANTERN_TAG:
+        if lantern_holder >= 0 and lantern_holder < players.size() and players[lantern_holder].alive:
+            var lantern_pos: Vector2 = players[lantern_holder].pos + Vector2(0.0, -45.0)
+            draw_circle(lantern_pos, 25.0, Color(1.0, 0.79, 0.28, 0.13))
+            draw_circle(lantern_pos, 13.0, Color("#ffd45c"))
+            draw_circle(lantern_pos, 6.0, Color("#fff4c2"))
+            draw_line(lantern_pos + Vector2(-8, 12), lantern_pos + Vector2(8, 12), Color("#a76d32"), 3.0)
     elif mode == Mode.GEM_HOARD:
         for gem in objects:
             var gem_pos: Vector2 = gem.pos + Vector2(0.0, sin(float(gem.phase)) * 4.0)
