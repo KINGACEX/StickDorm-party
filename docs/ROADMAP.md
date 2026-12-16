@@ -5,6 +5,7 @@
 - [x] Four character data profiles.
 - [x] Three original party minigame prototypes.
 - [x] First two-player duel vertical slice: Mirror Tug and Twin Switch Sprint.
+- [x] First additional party mode: Bumper Ring Push.
 - [x] Shared-screen player movement and basic HUD.
 - [ ] Open and validate in Godot 4.x; resolve parser/runtime issues.
 
