@@ -1419,7 +1419,19 @@ func _get_results_ranking() -> Array[int]:
     var ranking: Array[int] = []
     for i in range(players.size()):
         ranking.append(i)
-    if mode == Mode.LASER_SWEEPER_HOP:
+    if mode == Mode.BUMPER_RING:
+        ranking.clear()
+        var ring_survivors := _alive_indices()
+        if match_time <= 0.0:
+            ring_survivors.sort_custom(func(a: int, b: int) -> bool:
+                return players[a].pos.distance_squared_to(Vector2(640.0, 360.0)) < players[b].pos.distance_squared_to(Vector2(640.0, 360.0))
+            )
+        ranking.append_array(ring_survivors)
+        for i in range(elimination_order.size() - 1, -1, -1):
+            var eliminated_index: int = elimination_order[i]
+            if not ranking.has(eliminated_index):
+                ranking.append(eliminated_index)
+    elif mode == Mode.LASER_SWEEPER_HOP:
         ranking.clear()
         var laser_survivors := _alive_indices()
         laser_survivors.sort_custom(func(a: int, b: int) -> bool:
@@ -1503,6 +1515,8 @@ func _players_tied(a: int, b: int) -> bool:
     if a == b:
         return true
     match mode:
+        Mode.BUMPER_RING:
+            return players[a].alive and players[b].alive and (match_time > 0.0 or is_equal_approx(players[a].pos.distance_squared_to(Vector2(640.0, 360.0)), players[b].pos.distance_squared_to(Vector2(640.0, 360.0))))
         Mode.LASER_SWEEPER_HOP:
             return players[a].alive and players[b].alive and int(players[a].laser_hits) == int(players[b].laser_hits)
         Mode.GHOST_TAG:
