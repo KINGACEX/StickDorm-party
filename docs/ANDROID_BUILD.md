@@ -25,8 +25,7 @@ Four joystick zones are placed at the screen corners. Four ability buttons sit i
 - Test with the device's actual touch hardware; emulator results are not sufficient.
 
 ## Known limitations
-- Safe-area insets are not yet applied to the touch zones.
-- The current zones are fixed to the 1280x720 logical viewport.
+- Touch-zone anchors now derive from the Android safe-area rectangle while retaining the 1280×720 logical viewport. Physical-device validation is still required across notches, rounded corners, and 20:9 aspect ratios.
 - Basic gamepad support assigns connected controllers to players in connection order. The left stick moves, X activates the ability, and Start pauses. Hot-plug reassignment and remapping are not yet implemented.
 - No APK build or physical-device test has been completed.
 
