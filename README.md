@@ -45,10 +45,10 @@ Escape or a connected controller's Start button opens the pause menu during a ma
 The first connected controllers are assigned to players in connection order. Use the left stick to move and the X button to activate the character ability. Start opens the pause menu. Controller hot-plug reassignment and per-player remapping are not yet implemented.
 
 ## Reusable runtime systems
-- `scripts/input_router.gd` centralises keyboard/gamepad/touch priority, independent multi-touch pointers, ability hit routing, and touch-state reset.
+- `scripts/input_router.gd` centralises all four keyboard movement layouts, per-player ability keys, gamepad X ability mapping, keyboard/gamepad/touch priority, independent multi-touch pointers, safe touch-slot bounds, and touch-state reset.
 - `scripts/player_controller.gd` centralises player timer decay, stun braking, acceleration, and friction while leaving mode-specific rules in the game controller.
 - `scripts/character_data.gd` provides the original four-character roster and safe deep-copy selection.
-- `tests/regression.gd` exercises input arbitration, multitouch, movement constants, player state, tie-aware scoring, survival-mode rankings, and character roster integrity.
+- `tests/regression.gd` exercises input arbitration, all keyboard/action mappings, multitouch, movement constants, player state, tie-aware scoring, survival-mode rankings, and character roster integrity.
 - GitHub Actions validates project import, main-scene startup, and the headless regression suite.
 
 ## Project status
