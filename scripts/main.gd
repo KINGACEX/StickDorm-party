@@ -27,6 +27,11 @@ var banner_time := 0.0
 var result_text := ""
 var rng := RandomNumberGenerator.new()
 var ability_taps := [false, false, false, false]
+var touch_vectors := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+var touch_origins := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+var touch_pointer_ids := [-1, -1, -1, -1]
+const TOUCH_STICKS := [Vector2(105, 605), Vector2(1175, 605), Vector2(105, 115), Vector2(1175, 115)]
+const TOUCH_ABILITIES := [Vector2(270, 605), Vector2(1010, 605), Vector2(270, 115), Vector2(1010, 115)]
 
 var ui_layer: CanvasLayer
 var menu_panel: PanelContainer
@@ -54,6 +59,36 @@ func _process(delta: float) -> void:
         _check_match_end()
         _update_hud()
     queue_redraw()
+
+func _input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            for i in range(TOUCH_ABILITIES.size()):
+                if event.position.distance_to(TOUCH_ABILITIES[i]) <= 58.0:
+                    ability_taps[i] = true
+                    return
+            var best_player := -1
+            var best_distance := 130.0
+            for i in range(TOUCH_STICKS.size()):
+                if touch_pointer_ids[i] != -1:
+                    continue
+                var distance := event.position.distance_to(TOUCH_STICKS[i])
+                if distance < best_distance:
+                    best_distance = distance
+                    best_player = i
+            if best_player >= 0:
+                touch_pointer_ids[best_player] = event.index
+                touch_origins[best_player] = event.position
+                touch_vectors[best_player] = Vector2.ZERO
+        else:
+            for i in range(touch_pointer_ids.size()):
+                if touch_pointer_ids[i] == event.index:
+                    touch_pointer_ids[i] = -1
+                    touch_vectors[i] = Vector2.ZERO
+    elif event is InputEventScreenDrag:
+        for i in range(touch_pointer_ids.size()):
+            if touch_pointer_ids[i] == event.index:
+                touch_vectors[i] = ((event.position - touch_origins[i]) / 82.0).limit_length(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
@@ -235,6 +270,8 @@ func _player_direction(player_index: int) -> Vector2:
     if Input.is_key_pressed(keys[1]): direction.x += 1.0
     if Input.is_key_pressed(keys[2]): direction.y -= 1.0
     if Input.is_key_pressed(keys[3]): direction.y += 1.0
+    if direction == Vector2.ZERO:
+        direction = touch_vectors[player_index]
     return direction.normalized() if direction.length() > 1.0 else direction
 
 func _ability_just_pressed(player_index: int) -> bool:
@@ -593,3 +630,12 @@ func _draw() -> void:
         draw_rect(Rect2(390, 82, 500, 58), Color(0.04, 0.06, 0.12, 0.86), true)
         var text_width := ThemeDB.fallback_font.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
         draw_string(ThemeDB.fallback_font, Vector2(640.0 - text_width * 0.5, 120), banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#ffe08a"))
+
+    if screen == Screen.PLAYING and DisplayServer.is_touchscreen_available():
+        for i in range(4):
+            draw_circle(TOUCH_STICKS[i], 64.0, Color(0.12, 0.18, 0.28, 0.72))
+            draw_arc(TOUCH_STICKS[i], 64.0, 0.0, TAU, 40, COLORS[i], 3.0)
+            draw_circle(TOUCH_STICKS[i] + touch_vectors[i] * 48.0, 23.0, Color(COLORS[i], 0.85))
+            draw_circle(TOUCH_ABILITIES[i], 38.0, Color(0.25, 0.3, 0.42, 0.88))
+            draw_arc(TOUCH_ABILITIES[i], 38.0, 0.0, TAU, 32, Color("#ffe08a"), 3.0)
+            draw_string(ThemeDB.fallback_font, TOUCH_ABILITIES[i] + Vector2(-9, 6), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
