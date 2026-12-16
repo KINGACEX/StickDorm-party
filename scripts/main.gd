@@ -843,7 +843,7 @@ func _use_ability(player_index: int) -> void:
             if j == player_index or not players[j].alive or bool(players[j].is_ghost):
                 continue
             var offset: Vector2 = players[j].pos - p.pos
-            var distance := offset.length()
+            var distance: float = offset.length()
             if distance < nearest and (facing == Vector2.ZERO or offset.normalized().dot(facing) > 0.15):
                 nearest = distance
                 target_index = j
@@ -1832,7 +1832,7 @@ func _award_match_points() -> void:
         var end_place := place + 1
         while end_place < ranking.size() and _players_tied(ranking[place], ranking[end_place]):
             end_place += 1
-        var award := 0 if place == ranking.size() - 1 and place > 0 else [3, 2, 1, 0][mini(place, 3)]
+        var award: int = 0 if place == ranking.size() - 1 and place > 0 else [3, 2, 1, 0][mini(place, 3)]
         for index in range(place, end_place):
             var player_index: int = ranking[index]
             match_points[player_index] = award
