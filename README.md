@@ -4,10 +4,12 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 
 ## First playable slice
 - Four original characters: Pip, Bramble, Zuzu, and Mochi.
-- 2–4 local players with per-player character selection.
+- 2–4 local players with per-player character selection; Mirror Tug and Twin Switch Sprint are currently offered for two-player matches.
 - Crumbling Rooftop: tile-collapse survival.
 - Meteor Catch: 45-second star collection and hazard dodge.
 - Hot Potato Crown: timed tag-and-keep-away elimination.
+- Mirror Tug: two-player head-to-head core-pushing duel.
+- Twin Switch Sprint: two-player sequential checkpoint race.
 - Party Cup: a three-round tournament rotating through all minigames, with cumulative placement points and a final champion.
 - Shared-screen playfield, basic HUD, and results panel.
 - Four keyboard layouts plus four independent touch joystick/action zones, with selectable character assignments.
