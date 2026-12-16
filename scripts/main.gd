@@ -1448,7 +1448,7 @@ func _award_match_points() -> void:
         var end_place := place + 1
         while end_place < ranking.size() and _players_tied(ranking[place], ranking[end_place]):
             end_place += 1
-        var award := [3, 2, 1, 0][mini(place, 3)]
+        var award := 0 if place == ranking.size() - 1 and place > 0 else [3, 2, 1, 0][mini(place, 3)]
         for index in range(place, end_place):
             var player_index: int = ranking[index]
             match_points[player_index] = award
