@@ -1,0 +1,34 @@
+# Production Roadmap
+
+## Stage 1 — Core prototype
+- [x] Godot 4 project skeleton.
+- [x] Four character data profiles.
+- [x] Three minigame prototypes.
+- [x] Shared-screen player movement and basic HUD.
+- [ ] Open and validate in Godot 4.x; resolve parser/runtime issues.
+
+## Stage 2 — Reusable architecture
+- Split player controller, input router, lobby, game manager, and minigame rules into independent scripts/scenes.
+- Add pause, restart, rematch, and robust state transitions.
+- Add consistent collision layers and knockback rules.
+- Add original sprite art and animation states.
+
+## Stage 3 — Android input
+- Implement multi-touch pointer-ID ownership for each player control zone.
+- Add gamepad discovery and per-device player assignment.
+- Add safe-area layout and aspect-ratio adaptation.
+- Test simultaneous touch limits on target phones and gracefully cap player slots where needed.
+
+## Stage 4 — Minigame polish
+- Rooftop: tile warning animation, falling feedback, arena variants, spectator state.
+- Meteor: object pooling, hazard balancing, clear hit feedback, round-end scoreboard.
+- Crown: transfer grace window, tag-back protection, fuse escalation, spectator state.
+- Add tournament/cup mode and match rotation.
+
+## Stage 5 — Release readiness
+- Settings, audio controls, remappable controls, local save preferences.
+- Performance profiling on low-memory Android devices.
+- APK build and install tests on real devices.
+- Accessibility, privacy, store compliance, and release checklist.
+
+No paid services, paid assets, public deployment, or purchases are part of the approved baseline.
