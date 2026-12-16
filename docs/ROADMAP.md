@@ -14,7 +14,8 @@
 - Add original sprite art and animation states.
 
 ## Stage 3 — Android input
-- Implement multi-touch pointer-ID ownership for each player control zone.
+- [x] Implement initial multi-touch pointer-ID ownership for each player control zone.
+- [ ] Validate pointer tracking on physical Android devices and adapt zones to safe areas.
 - Add gamepad discovery and per-device player assignment.
 - Add safe-area layout and aspect-ratio adaptation.
 - Test simultaneous touch limits on target phones and gracefully cap player slots where needed.
