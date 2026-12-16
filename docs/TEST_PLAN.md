@@ -54,3 +54,17 @@
 - [ ] Ability buttons work while other players move.
 - [ ] Test two, three, and four simultaneous fingers.
 - [ ] Confirm safe-area and screen-cutout behavior.
+
+## Results podium
+- [ ] Results are sorted by round performance for Meteor Catch and by survival order for elimination games.
+- [ ] Mirror Tug and Twin Switch Sprint place the correct duel winner first.
+- [ ] Party Cup podium sorts by cumulative cup points and crowns all tied leaders.
+- [ ] Next Round advances only when tapped; Finish Match appears after the third cup round.
+- [ ] Back to Lobby returns to the menu and Restart Round does not double-award cup points.
+
+## Android platform integration (automated import only; device checks pending)
+- [ ] Android system Back pauses a live match, returns from results, and asks before exiting from the lobby.
+- [ ] HUD labels and pause control remain inside the display safe area on devices with cutouts.
+- [ ] Haptic feedback is triggered on elimination and round completion when the Android Vibrate permission is enabled.
+- [ ] Confirm the device remains awake during a match and returns to normal behavior after app exit.
+- [ ] Verify 60 FPS on physical devices; the configured frame cap is not proof of sustained performance.
