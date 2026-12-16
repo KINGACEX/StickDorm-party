@@ -3,6 +3,7 @@ extends SceneTree
 const InputRouter = preload("res://scripts/input_router.gd")
 const PlayerController = preload("res://scripts/player_controller.gd")
 const Main = preload("res://scripts/main.gd")
+const CharacterData = preload("res://scripts/character_data.gd")
 
 var failures: Array[String] = []
 
@@ -16,6 +17,7 @@ func _run() -> void:
     _test_main_control_compatibility()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
+    _test_character_data()
     if failures.is_empty():
         print("REGRESSION TESTS: PASS")
         quit(0)
@@ -155,3 +157,16 @@ func _test_mode_result_regressions() -> void:
     _expect(main.match_points == [3, 3, 1, 0], "Bumper Ring timeout must tie equal-distance survivors and rank eliminations in reverse order.")
 
     main.free()
+
+func _test_character_data() -> void:
+    var roster: Array = CharacterData.ROSTER
+    _expect(roster.size() == 4, "The original four-character roster must remain intact.")
+    var names: Array[String] = []
+    for character in roster:
+        names.append(str(character.name))
+        _expect(float(character.speed) > 0.0 and float(character.weight) > 0.0, "Every character must retain positive movement stats.")
+    _expect(names == ["Pip", "Bramble", "Zuzu", "Mochi"], "Character names and roster order must remain stable.")
+    var first := CharacterData.get_character(0)
+    first.name = "Changed"
+    _expect(CharacterData.get_character(0).name == "Pip", "Character selection must return a deep copy, not mutate the shared roster.")
+    _expect(CharacterData.get_character(4).name == "Pip", "Character lookup must wrap safely around the roster.")
