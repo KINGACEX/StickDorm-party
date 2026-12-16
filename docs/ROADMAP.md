@@ -9,7 +9,7 @@
 
 ## Stage 2 — Reusable architecture
 - Split player controller, input router, lobby, game manager, and minigame rules into independent scripts/scenes.
-- Add pause, restart, rematch, and robust state transitions.
+- [x] Add pause menu, resume, restart, rematch, and return-to-menu actions.\n- [ ] Add tournament progression and further state-transition regression tests.
 - Add consistent collision layers and knockback rules.
 - Add original sprite art and animation states.
 
