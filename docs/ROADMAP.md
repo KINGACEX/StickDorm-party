@@ -24,7 +24,7 @@
 - Rooftop: tile warning animation, falling feedback, arena variants, spectator state.
 - Meteor: object pooling, hazard balancing, clear hit feedback, round-end scoreboard.
 - Crown: transfer grace window, tag-back protection, fuse escalation, spectator state.
-- Add tournament/cup mode and match rotation.
+- [x] Add tournament/cup mode and match rotation.
 
 ## Stage 5 — Release readiness
 - Settings, audio controls, remappable controls, local save preferences.
