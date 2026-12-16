@@ -5,10 +5,12 @@
 
 ## InputRouter
 `scripts/input_router.gd` is a reusable input component. It owns:
+- All four original keyboard movement layouts and per-player ability keys.
+- Gamepad connection-order movement and X-button ability mapping.
 - Keyboard/gamepad/touch direction arbitration.
 - The established 0.22 gamepad dead zone and 1.0 direction cap.
 - Four independent touch pointer slots, origin tracking, and joystick vectors.
-- Touch joystick and ability hit routing.
+- Touch joystick and ability hit routing with bounds checks against supplied player slots.
 - Explicit touch-state reset between rounds.
 
 The current keyboard layouts, connection-order controller assignment, ability buttons, touch-zone positions, and two-player diagonal layout are compatibility constraints. Do not change them without a dedicated control redesign and regression update.
@@ -24,8 +26,8 @@ Mode-specific movement modifiers, ability effects, collision response, and arena
 
 ## Regression strategy
 `tests/regression.gd` is a dependency-free Godot SceneTree test runner. CI executes it after project import and main-scene startup. Current coverage includes:
-- Keyboard/gamepad/touch priority, controller dead-zone behaviour, and diagonal normalisation.
-- Independent touch pointer assignment, ability tap routing, release isolation, and reset.
+- All four keyboard layouts, ability-key/gamepad-button mappings, keyboard/gamepad/touch priority, controller dead-zone behaviour, and diagonal normalisation.
+- Independent touch pointer assignment, ability tap routing, release isolation, safe slot bounds, and reset.
 - Player timer decay, stun braking, acceleration, and neutral friction.
 - Two-player touch layout and one-shot ability consumption.
 - Tie-aware placement points and Party Cup accumulation.
