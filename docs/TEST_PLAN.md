@@ -28,7 +28,8 @@
 - [ ] Start a cup with 2, 3, and 4 players.
 - [ ] Confirm the cup rotates Rooftop → Meteor Catch → Hot Potato Crown.
 - [ ] Confirm each round awards 5, 3, 2, and 1 points by placement.
-- [ ] Restarting a cup round does not award points a second time.
+- [ ] Restarting a completed cup round rolls back that round's points before replay.
+- [ ] Completing the replay awards exactly one set of placement points.
 - [ ] Continue through all three rounds and verify the champion uses cumulative points.
 - [ ] Verify a tied final score resolves consistently to the earliest player slot.
 
