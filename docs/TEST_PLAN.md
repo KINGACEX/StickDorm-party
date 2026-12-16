@@ -54,6 +54,16 @@
 - [ ] The target changes between calls, the timer ends after 48 seconds, and the winner is ranked by safe rounds.
 - [ ] Restarting resets the target, countdown, scores, misses, and elimination order.
 
+## Ghost Lantern Tag
+- [ ] Confirm the mode is selectable and supports 2–4 local players.
+- [ ] A random player starts with the lantern and the HUD identifies the current holder.
+- [ ] The holder earns exactly 1 point per full second of possession.
+- [ ] Contact transfers the lantern to a chaser, with a transfer lock preventing immediate repeat transfers.
+- [ ] The holder's ability performs an escape burst; chasers' ability performs a short chase burst.
+- [ ] If the holder is unavailable, the lantern transfers to a remaining active player.
+- [ ] The 60-second timer ends the round; highest possession score wins.
+- [ ] Equal possession scores share placement points; restarting resets holder, timer and scores.
+
 ## Gem Hoard Scramble
 - [ ] Confirm the mode is selectable with 2, 3, and 4 players.
 - [ ] Common gems award exactly 1 point and golden gems award exactly 3 points.
