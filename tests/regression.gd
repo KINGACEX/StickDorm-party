@@ -2,6 +2,7 @@ extends SceneTree
 
 const InputRouter = preload("res://scripts/input_router.gd")
 const PlayerController = preload("res://scripts/player_controller.gd")
+const Main = preload("res://scripts/main.gd")
 
 var failures: Array[String] = []
 
@@ -12,6 +13,7 @@ func _run() -> void:
     _test_input_resolution()
     _test_touch_routing()
     _test_player_controller()
+    _test_main_control_compatibility()
     if failures.is_empty():
         print("REGRESSION TESTS: PASS")
         quit(0)
@@ -85,3 +87,12 @@ func _test_player_controller() -> void:
     _expect(_near_vector(player.vel, Vector2(110.0, 0.0)), "Player acceleration must preserve the existing 1100 units/s² acceleration.")
     player = controller.apply_movement(player, Vector2.ZERO, 220.0, 0.1)
     _expect(_near_vector(player.vel, Vector2(20.0, 0.0)), "Neutral movement must preserve the existing 900 units/s² friction.")
+
+func _test_main_control_compatibility() -> void:
+    var main := Main.new()
+    main.selected_players = 2
+    _expect(main._touch_slot(0) == 0 and main._touch_slot(1) == 3, "Two-player touch layout must preserve diagonal joystick placement.")
+    main.ability_taps[0] = true
+    _expect(main._ability_just_pressed(0), "A queued ability tap must be consumed.")
+    _expect(not main._ability_just_pressed(0), "An ability tap must not repeat on the following frame.")
+    main.free()
