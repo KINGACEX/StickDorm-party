@@ -1391,7 +1391,7 @@ func _score_volley_point(player_index: int) -> void:
     banner_time = 0.9
     _trigger_haptic(30)
     duel_orb_pos = Vector2(640.0, 360.0)
-    var serve_direction := -1.0 if player_index == 0 else 1.0
+    var serve_direction := 1.0 if player_index == 0 else -1.0
     duel_orb_vel = Vector2(serve_direction * 370.0, rng.randf_range(-150.0, 150.0))
     for i in range(2):
         players[i].pos.y = 360.0
