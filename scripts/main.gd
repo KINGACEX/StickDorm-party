@@ -4,6 +4,9 @@ const CharacterData = preload("res://scripts/character_data.gd")
 const ARENA := Rect2(150, 100, 980, 520)
 const PLAYER_RADIUS := 22.0
 const PLAYER_COLORS := [Color("#4aa3ff"), Color("#f05b67"), Color("#69c779"), Color("#f3c94d")]
+const COLOR_NAMES := ["Coral Red", "Electric Blue", "Neon Mint", "Sun Gold", "Violet Pop", "Tangerine"]
+const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Color("#ffd24d"), Color("#b86bff"), Color("#ff944d")]
+const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
 enum Mode { ROOFTOP, METEOR, CROWN, MIRROR_TUG, TWIN_SWITCH }
@@ -14,6 +17,10 @@ var mode := Mode.ROOFTOP
 var selected_players := 4
 var selected_character_indices := [0, 1, 2, 3]
 var character_selectors: Array[OptionButton] = []
+var color_selectors: Array[OptionButton] = []
+var hat_selectors: Array[OptionButton] = []
+var player_color_indices: Array[int] = [0, 1, 2, 3]
+var player_hat_indices: Array[int] = [1, 2, 3, 4]
 var players: Array[Dictionary] = []
 var tiles: Array[Dictionary] = []
 var objects: Array[Dictionary] = []
@@ -56,6 +63,7 @@ var exit_dialog: ConfirmationDialog
 
 func _ready() -> void:
     rng.randomize()
+    _load_cosmetics()
     _build_ui()
     _show_menu()
     var platform := get_node_or_null("/root/AndroidPlatform")
@@ -258,13 +266,19 @@ func _show_menu() -> void:
     box.add_child(character_label)
 
     character_selectors.clear()
+    color_selectors.clear()
+    hat_selectors.clear()
     var character_row := HBoxContainer.new()
     character_row.alignment = BoxContainer.ALIGNMENT_CENTER
     character_row.add_theme_constant_override("separation", 5)
     box.add_child(character_row)
     for player_index in range(4):
+        var slot_box := VBoxContainer.new()
+        slot_box.custom_minimum_size = Vector2(140, 0)
+        character_row.add_child(slot_box)
+
         var selector := OptionButton.new()
-        selector.custom_minimum_size = Vector2(135, 42)
+        selector.custom_minimum_size = Vector2(138, 38)
         selector.tooltip_text = "Character for Player %d" % (player_index + 1)
         for character_index in range(CharacterData.ROSTER.size()):
             var character: Dictionary = CharacterData.get_character(character_index)
@@ -272,8 +286,30 @@ func _show_menu() -> void:
         selector.select(selected_character_indices[player_index])
         selector.visible = player_index < selected_players
         selector.item_selected.connect(_select_character.bind(player_index))
-        character_row.add_child(selector)
+        slot_box.add_child(selector)
         character_selectors.append(selector)
+
+        var color_selector := OptionButton.new()
+        color_selector.custom_minimum_size = Vector2(138, 34)
+        color_selector.tooltip_text = "Player %d colour" % (player_index + 1)
+        for color_name in COLOR_NAMES:
+            color_selector.add_item(color_name)
+        color_selector.select(player_color_indices[player_index])
+        color_selector.visible = player_index < selected_players
+        color_selector.item_selected.connect(_select_player_color.bind(player_index))
+        slot_box.add_child(color_selector)
+        color_selectors.append(color_selector)
+
+        var hat_selector := OptionButton.new()
+        hat_selector.custom_minimum_size = Vector2(138, 34)
+        hat_selector.tooltip_text = "Player %d headgear" % (player_index + 1)
+        for hat_name in HAT_OPTIONS:
+            hat_selector.add_item("Hat: " + hat_name)
+        hat_selector.select(player_hat_indices[player_index])
+        hat_selector.visible = player_index < selected_players
+        hat_selector.item_selected.connect(_select_player_hat.bind(player_index))
+        slot_box.add_child(hat_selector)
+        hat_selectors.append(hat_selector)
 
     var game_label := Label.new()
     game_label.text = "SELECT A MINI-GAME"
@@ -327,6 +363,44 @@ func _select_player_count(count: int) -> void:
 
 func _select_character(character_index: int, player_index: int) -> void:
     selected_character_indices[player_index] = character_index
+
+func _select_player_color(requested_index: int, player_index: int) -> void:
+    var candidate := requested_index
+    for _attempt in range(COLOR_OPTIONS.size()):
+        var taken := false
+        for other_index in range(selected_players):
+            if other_index != player_index and player_color_indices[other_index] == candidate:
+                taken = true
+                break
+        if not taken:
+            break
+        candidate = (candidate + 1) % COLOR_OPTIONS.size()
+    player_color_indices[player_index] = candidate
+    if player_index < color_selectors.size():
+        color_selectors[player_index].select(candidate)
+    _save_cosmetics()
+
+func _select_player_hat(hat_index: int, player_index: int) -> void:
+    player_hat_indices[player_index] = hat_index
+    _save_cosmetics()
+
+func _player_color(player_index: int) -> Color:
+    return COLOR_OPTIONS[player_color_indices[player_index] % COLOR_OPTIONS.size()]
+
+func _load_cosmetics() -> void:
+    var config := ConfigFile.new()
+    if config.load("user://stickdorm_cosmetics.cfg") != OK:
+        return
+    for i in range(4):
+        player_color_indices[i] = posmod(int(config.get_value("players", "color_%d" % i, player_color_indices[i])), COLOR_OPTIONS.size())
+        player_hat_indices[i] = posmod(int(config.get_value("players", "hat_%d" % i, player_hat_indices[i])), HAT_OPTIONS.size())
+
+func _save_cosmetics() -> void:
+    var config := ConfigFile.new()
+    for i in range(4):
+        config.set_value("players", "color_%d" % i, player_color_indices[i])
+        config.set_value("players", "hat_%d" % i, player_hat_indices[i])
+    config.save("user://stickdorm_cosmetics.cfg")
 
 func _reload_to_menu() -> void:
     get_tree().paused = false
@@ -429,6 +503,8 @@ func _create_players() -> void:
             "id": i,
             "name": character.name,
             "character": character,
+            "color": _player_color(i),
+            "hat": HAT_OPTIONS[player_hat_indices[i] % HAT_OPTIONS.size()],
             "pos": SPAWNS[i],
             "vel": Vector2.ZERO,
             "alive": true,
@@ -1033,7 +1109,7 @@ func _draw() -> void:
         for i in range(2):
             var target_index: int = duel_switch_progress[i] % DUEL_SWITCHES.size()
             var target_pos: Vector2 = DUEL_SWITCHES[target_index]
-            draw_circle(target_pos, 28.0, PLAYER_COLORS[i])
+            draw_circle(target_pos, 28.0, _player_color(i))
             draw_arc(target_pos, 36.0, 0.0, TAU, 32, Color.WHITE, 3.0)
 
     for i in range(players.size()):
@@ -1042,7 +1118,22 @@ func _draw() -> void:
             continue
         var pos: Vector2 = p.pos
         draw_circle(pos + Vector2(0, 20), 24.0, Color(0, 0, 0, 0.28))
-        draw_circle(pos, PLAYER_RADIUS, PLAYER_COLORS[i])
+        draw_circle(pos, PLAYER_RADIUS, _player_color(i))
+        var hat_name: String = str(p.get("hat", "None"))
+        match hat_name:
+            "Beanie":
+                draw_colored_polygon(PackedVector2Array([pos + Vector2(-15, -16), pos + Vector2(-12, -29), pos + Vector2(12, -29), pos + Vector2(15, -16)]), Color("#e9eef7"))
+                draw_rect(Rect2(pos + Vector2(-15, -18), Vector2(30, 5)), Color("#c6d2e2"), true)
+            "Crown":
+                draw_colored_polygon(PackedVector2Array([pos + Vector2(-15, -22), pos + Vector2(-12, -36), pos + Vector2(-4, -28), pos + Vector2(0, -39), pos + Vector2(5, -28), pos + Vector2(13, -36), pos + Vector2(16, -22)]), Color("#ffd24d"))
+                draw_rect(Rect2(pos + Vector2(-15, -23), Vector2(31, 5)), Color("#e6a82d"), true)
+            "Headphones":
+                draw_arc(pos + Vector2(0, -5), 21.0, PI, TAU, 20, Color("#dce7f8"), 5.0)
+                draw_rect(Rect2(pos + Vector2(-22, -11), Vector2(6, 15)), Color("#7f91ad"), true)
+                draw_rect(Rect2(pos + Vector2(16, -11), Vector2(6, 15)), Color("#7f91ad"), true)
+            "Headband":
+                draw_line(pos + Vector2(-17, -17), pos + Vector2(17, -17), Color("#ffe08a"), 5.0)
+
         draw_circle(pos + Vector2(-7, -6), 5.0, Color.WHITE)
         draw_circle(pos + Vector2(7, -6), 5.0, Color.WHITE)
         draw_circle(pos + Vector2(-7, -6), 2.0, Color("#182338"))
@@ -1084,8 +1175,8 @@ func _draw() -> void:
             var stick_pos := _touch_stick_position(i)
             var ability_pos := _touch_ability_position(i)
             draw_circle(stick_pos, 64.0, Color(0.12, 0.18, 0.28, 0.72))
-            draw_arc(stick_pos, 64.0, 0.0, TAU, 40, PLAYER_COLORS[i], 3.0)
-            draw_circle(stick_pos + touch_vectors[i] * 48.0, 23.0, Color(PLAYER_COLORS[i], 0.85))
+            draw_arc(stick_pos, 64.0, 0.0, TAU, 40, _player_color(i), 3.0)
+            draw_circle(stick_pos + touch_vectors[i] * 48.0, 23.0, Color(_player_color(i), 0.85))
             draw_circle(ability_pos, 38.0, Color(0.25, 0.3, 0.42, 0.88))
             draw_arc(ability_pos, 38.0, 0.0, TAU, 32, Color("#ffe08a"), 3.0)
             draw_string(ThemeDB.fallback_font, ability_pos + Vector2(-9, 6), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
