@@ -26,13 +26,13 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 | P3 | IJKL | U |
 | P4 | TFGH | R |
 
-Escape or a connected controller's Start button opens the pause menu during a match. On touchscreen devices, use the on-screen Pause button. Resume, restart the round, or return to the menu from there. The results screen offers Play Again and Back to Menu. Enter also returns from results.
+Escape or a connected controller's Start button opens the pause menu during a match. On touchscreen devices, use the on-screen Pause button. Resume, restart the round, or return to the menu from there. The results screen offers Restart Round and Back to Menu. During a Party Cup, it also offers Next Cup Round. Enter also returns from results.
 
 ## Gamepad controls
 The first connected controllers are assigned to players in connection order. Use the left stick to move and the X button to activate the character ability. Start opens the pause menu. Controller hot-plug reassignment and per-player remapping are not yet implemented.
 
 ## Project status
-This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller assignment, audio, character animations, save data, Android export presets, safe-area adaptation, and physical-device QA remain to be implemented. The project has not yet been verified by running it in the Godot editor.
+This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller hot-plug reassignment and remapping, audio, character animations, save data, Android export presets, safe-area adaptation, and physical-device QA remain to be implemented. Initial connection-order gamepad assignment is available. The project has not yet been verified by running it in the Godot editor.
 
 ## Original-IP boundary
 The project uses original character concepts and code. It does not include Stickman Party proprietary assets, source code, branding, or extracted content.
