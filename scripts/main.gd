@@ -285,8 +285,7 @@ func _add_game_button(parent: VBoxContainer, text_value: String, game_mode: Mode
 
 func _select_player_count(count: int) -> void:
     selected_players = count
-    for i in range(character_selectors.size()):
-        character_selectors[i].visible = i < selected_players
+    _show_menu()
     sub_hud.text = "%d players selected." % count
 
 func _select_character(character_index: int, player_index: int) -> void:
