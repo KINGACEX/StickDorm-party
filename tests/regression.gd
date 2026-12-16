@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func _run() -> void:
     _test_input_resolution()
+    _test_keyboard_layouts()
     _test_touch_routing()
     _test_player_controller()
     _test_main_control_compatibility()
@@ -172,3 +173,11 @@ func _test_character_data() -> void:
     first.name = "Changed"
     _expect(CharacterData.get_character(0).name == "Pip", "Character selection must return a deep copy, not mutate the shared roster.")
     _expect(CharacterData.get_character(4).name == "Pip", "Character lookup must wrap safely around the roster.")
+
+func _test_keyboard_layouts() -> void:
+    var router := InputRouter.new()
+    _expect(router.keyboard_layout(0) == [KEY_A, KEY_D, KEY_W, KEY_S], "Player one must retain WASD controls.")
+    _expect(router.keyboard_layout(1) == [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN], "Player two must retain arrow-key controls.")
+    _expect(router.keyboard_layout(2) == [KEY_J, KEY_L, KEY_I, KEY_K], "Player three must retain IJKL controls.")
+    _expect(router.keyboard_layout(3) == [KEY_F, KEY_H, KEY_T, KEY_G], "Player four must retain TFGH controls.")
+    _expect(router.keyboard_layout(-1).is_empty() and router.keyboard_layout(4).is_empty(), "Invalid player indices must not access keyboard layouts.")
