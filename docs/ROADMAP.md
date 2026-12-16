@@ -18,7 +18,7 @@
 
 ## Stage 3 — Android input
 - [x] Implement initial multi-touch pointer-ID ownership for each player control zone.
-- [ ] Validate pointer tracking on physical Android devices and adapt zones to safe areas.
+- [x] Position HUD and touch controls using the Android display safe-area rectangle (physical-device validation remains pending).
 - [x] Add initial gamepad discovery, connection-order player assignment, left-stick movement, X ability, and Start pause.
 - [ ] Add controller hot-plug reassignment and per-player remapping.
 - Add safe-area layout and aspect-ratio adaptation.
