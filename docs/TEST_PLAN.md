@@ -54,6 +54,15 @@
 - [ ] The target changes between calls, the timer ends after 48 seconds, and the winner is ranked by safe rounds.
 - [ ] Restarting resets the target, countdown, scores, misses, and elimination order.
 
+## Shockwave Stand-Off
+- [ ] Starting the duel forces exactly two players and positions them on opposite sides of the arena.
+- [ ] Ability activation creates an expanding shockwave ring with a visible radius.
+- [ ] A shockwave can hit the opponent only once per activation and applies knockback.
+- [ ] Players can be pushed beyond the arena boundary; a ring-out awards one point to the opponent and resets both players.
+- [ ] First to three ring-outs wins; if 60 seconds expires first, the higher score wins and equal scores draw.
+- [ ] Shockwave cooldown, active duration, radius and hit state reset correctly after a ring-out and on restart.
+- [ ] HUD, results ranking and tie-aware placement points reflect the final ring-out score.
+
 ## Wall Bounce Volley
 - [ ] Starting the duel forces exactly two players and assigns one vertical paddle to each side.
 - [ ] Players can move their paddle vertically but cannot leave their assigned side or the arena bounds.
@@ -109,11 +118,11 @@
 - [ ] Restarting resets beam angle, player hits, hop timers, hit locks, and elimination order.
 
 ## Two-player duels
-- [ ] Select two players and verify the duel section appears in the lobby.
+- [ ] Verify every duel automatically starts with exactly two active players, regardless of the previous party player-count selection.
 - [ ] Mirror Tug: push the core to each goal and verify the correct player wins.
 - [ ] Twin Switch Sprint: each player must touch five sequential switches to win.
 - [ ] Confirm duel state resets when returning to the menu and starting again.
-- [ ] Confirm duel buttons are not shown for three- or four-player selections.
+- [ ] After leaving a duel, verify the player-count selection remains usable for a 2–4 player party round.
 
 ## Party Cup
 - [ ] Start a cup with 2, 3, and 4 players.
@@ -142,7 +151,7 @@
 
 ## Results podium
 - [ ] Results are sorted by round performance for Meteor Catch and by survival order for elimination games.
-- [ ] Mirror Tug and Twin Switch Sprint place the correct duel winner first.
+- [ ] Mirror Tug, Twin Switch Sprint, Wall Bounce Volley and Shockwave Stand-Off place the correct duel winner first.
 - [ ] Party Cup podium sorts by cumulative cup points and crowns all tied leaders.
 - [ ] Next Round advances only when tapped; Finish Match appears after the third cup round.
 - [ ] Back to Lobby returns to the menu and Restart Round does not double-award cup points.
