@@ -58,7 +58,8 @@
 - [ ] Starting the duel forces exactly two players and positions them on opposite sides of the arena.
 - [ ] Ability activation creates an expanding shockwave ring with a visible radius.
 - [ ] A shockwave can hit the opponent only once per activation and applies knockback.
-- [ ] Players can be pushed beyond the arena boundary; a ring-out awards one point to the opponent and resets both players.
+- [ ] Players can be pushed beyond the arena boundary; a single ring-out awards one point to the opponent and resets both players.
+- [ ] Simultaneous ring-outs award one point to each player and never incorrectly declare a winner when the score is tied.
 - [ ] First to three ring-outs wins; if 60 seconds expires first, the higher score wins and equal scores draw.
 - [ ] Shockwave cooldown, active duration, radius and hit state reset correctly after a ring-out and on restart.
 - [ ] HUD, results ranking and tie-aware placement points reflect the final ring-out score.
