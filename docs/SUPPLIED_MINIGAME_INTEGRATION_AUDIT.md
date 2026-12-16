@@ -53,7 +53,7 @@ The current playable roster contains thirteen of the fourteen supplied concepts:
 ## Integration sequence
 
 - [ ] Define a shared mode contract: setup, update, draw, timer policy, finish condition, result ranking, and reset.
-- [ ] Add a dedicated two-player duel selection path without changing four-player Party Cup behavior.
+- [x] Enforce exactly two players when any duel mode starts, without changing four-player Party Cup behavior.
 - [x] Implement Mirror Tug in the existing controller architecture as the first duel vertical slice.
 - [x] Implement Twin Switch Sprint in the existing controller architecture; physical scoring/reset tests remain pending.
 - [x] Add Relay Crate Rush as the second additional party mode; gameplay acceptance and physical QA remain pending.
