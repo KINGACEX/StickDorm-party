@@ -403,6 +403,9 @@ func _save_cosmetics() -> void:
     config.save("user://stickdorm_cosmetics.cfg")
 
 func _reload_to_menu() -> void:
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform and platform.has_method("set_keep_screen_on"):
+        platform.set_keep_screen_on(false)
     get_tree().paused = false
     cup_active = false
     get_tree().reload_current_scene()
@@ -416,6 +419,9 @@ func _start_cup() -> void:
 func _show_pause() -> void:
     if screen != Screen.PLAYING or get_tree().paused:
         return
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform and platform.has_method("set_keep_screen_on"):
+        platform.set_keep_screen_on(false)
     get_tree().paused = true
     pause_panel.visible = true
     var box := VBoxContainer.new()
@@ -447,6 +453,9 @@ func _show_pause() -> void:
 func _resume_game() -> void:
     pause_panel.visible = false
     get_tree().paused = false
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform and platform.has_method("set_keep_screen_on"):
+        platform.set_keep_screen_on(true)
 
 func _restart_game() -> void:
     get_tree().paused = false
@@ -458,6 +467,9 @@ func _restart_game() -> void:
     _start_game(mode)
 
 func _start_game(game_mode: Mode) -> void:
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform and platform.has_method("set_keep_screen_on"):
+        platform.set_keep_screen_on(true)
     get_tree().paused = false
     pause_panel.visible = false
     mode = game_mode
@@ -854,6 +866,9 @@ func _finish_match(message: String) -> void:
     result_text = message
     if cup_active:
         _award_cup_points()
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform and platform.has_method("set_keep_screen_on"):
+        platform.set_keep_screen_on(false)
     _trigger_haptic(45)
     menu_panel.visible = true
     pause_button.visible = false
