@@ -52,11 +52,37 @@ var pause_panel: PanelContainer
 var pause_button: Button
 var hud: Label
 var sub_hud: Label
+var exit_dialog: ConfirmationDialog
 
 func _ready() -> void:
     rng.randomize()
     _build_ui()
     _show_menu()
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform and platform.has_signal("android_back_pressed"):
+        platform.android_back_pressed.connect(_on_android_back_pressed)
+    _apply_safe_area_to_hud()
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_SIZE_CHANGED:
+        _apply_safe_area_to_hud()
+
+func _apply_safe_area_to_hud() -> void:
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform == null or not platform.has_method("get_safe_area_rect"):
+        return
+    var safe: Rect2 = platform.get_safe_area_rect(Vector2(1280.0, 720.0))
+    hud.position = safe.position + Vector2(24.0, 14.0)
+    sub_hud.position = safe.position + Vector2(24.0, 52.0)
+    pause_button.position = Vector2(safe.end.x - 169.0, safe.position.y + 14.0)
+
+func _on_android_back_pressed() -> void:
+    if screen == Screen.PLAYING:
+        _show_pause()
+    elif screen == Screen.RESULTS:
+        _reload_to_menu()
+    elif exit_dialog:
+        exit_dialog.popup_centered()
 
 func _process(delta: float) -> void:
     if screen == Screen.PLAYING:
@@ -163,6 +189,15 @@ func _build_ui() -> void:
     sub_hud.add_theme_font_size_override("font_size", 16)
     sub_hud.add_theme_color_override("font_color", Color("#dce7f8"))
     ui_layer.add_child(sub_hud)
+
+    exit_dialog = ConfirmationDialog.new()
+    exit_dialog.title = "Exit StickDorm Party?"
+    exit_dialog.dialog_text = "Return to Android or stay in the game?"
+    exit_dialog.ok_button_text = "EXIT"
+    exit_dialog.cancel_button_text = "CANCEL"
+    exit_dialog.process_mode = Node.PROCESS_MODE_ALWAYS
+    exit_dialog.confirmed.connect(func() -> void: get_tree().quit())
+    ui_layer.add_child(exit_dialog)
 
 func _clear_panel() -> VBoxContainer:
     for child in menu_panel.get_children():
@@ -597,6 +632,7 @@ func _update_rooftop(delta: float) -> void:
                 break
         if occupied == -1:
             p.alive = false
+            _trigger_haptic(35)
             if not elimination_order.has(i):
                 elimination_order.append(i)
         elif p.last_tile != occupied:
@@ -655,6 +691,7 @@ func _update_crown(delta: float) -> void:
         crown_pending = true
         var eliminated: Dictionary = players[crown_holder]
         eliminated.alive = false
+        _trigger_haptic(40)
         players[crown_holder] = eliminated
         if not elimination_order.has(crown_holder):
             elimination_order.append(crown_holder)
@@ -739,54 +776,127 @@ func _finish_match(message: String) -> void:
     result_text = message
     if cup_active:
         _award_cup_points()
+    _trigger_haptic(45)
     menu_panel.visible = true
     pause_button.visible = false
     hud.visible = false
     sub_hud.visible = false
     var box := _clear_panel()
     var title := Label.new()
-    title.text = "MATCH COMPLETE"
+    title.text = "ROUND RESULTS" if cup_active else "MATCH RESULTS"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.add_theme_font_size_override("font_size", 32)
     title.add_theme_color_override("font_color", Color("#ffe08a"))
     box.add_child(title)
+
     var result := Label.new()
     result.text = result_text
     result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    result.add_theme_font_size_override("font_size", 22)
+    result.add_theme_font_size_override("font_size", 20)
     box.add_child(result)
-    for p in players:
-        var line := Label.new()
-        line.text = "%s  ·  %d points  ·  %s" % [p.name, p.score, "Survived" if p.alive else "Out"]
-        line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        box.add_child(line)
+
+    var ranking := _get_results_ranking()
+    var highest := -999999
+    if cup_active:
+        for player_index in ranking:
+            highest = maxi(highest, int(cup_points[player_index]))
+    for place in range(ranking.size()):
+        var player_index: int = ranking[place]
+        var p: Dictionary = players[player_index]
+        var row := HBoxContainer.new()
+        row.alignment = BoxContainer.ALIGNMENT_CENTER
+        row.add_theme_constant_override("separation", 12)
+        var rank_label := Label.new()
+        var has_crown := cup_active and int(cup_points[player_index]) == highest and highest > 0
+        rank_label.text = ("👑 " if has_crown else "") + "#" + str(place + 1)
+        rank_label.custom_minimum_size = Vector2(76, 36)
+        rank_label.add_theme_color_override("font_color", Color("#ffd24d") if has_crown or place == 0 else Color.WHITE)
+        row.add_child(rank_label)
+        var name_label := Label.new()
+        name_label.text = "P%d  %s" % [player_index + 1, p.name]
+        name_label.custom_minimum_size = Vector2(190, 36)
+        row.add_child(name_label)
+        var points_label := Label.new()
+        if cup_active:
+            points_label.text = "%d CUP PTS" % int(cup_points[player_index])
+        elif mode == Mode.METEOR:
+            points_label.text = "%d STARS" % int(p.score)
+        else:
+            points_label.text = "WINNER" if place == 0 else ("SURVIVED" if p.alive else "ELIMINATED")
+        points_label.custom_minimum_size = Vector2(150, 36)
+        points_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+        row.add_child(points_label)
+        box.add_child(row)
+
     if cup_active:
         var cup_header := Label.new()
-        cup_header.text = "PARTY CUP — ROUND %d/3" % (cup_round_index + 1)
+        cup_header.text = "PARTY CUP  ·  ROUND %d/3" % (cup_round_index + 1)
         cup_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         cup_header.add_theme_color_override("font_color", Color("#ffe08a"))
         box.add_child(cup_header)
-        for i in range(selected_players):
-            var standing := Label.new()
-            standing.text = "%s  ·  %d CUP POINTS" % [players[i].name, cup_points[i]]
-            standing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-            box.add_child(standing)
-    var rematch := Button.new()
-    rematch.text = "RESTART ROUND"
-    rematch.custom_minimum_size = Vector2(0, 48)
-    rematch.pressed.connect(_restart_game)
-    box.add_child(rematch)
+
+    var restart := Button.new()
+    restart.text = "RESTART ROUND"
+    restart.custom_minimum_size = Vector2(0, 48)
+    restart.pressed.connect(_restart_game)
+    box.add_child(restart)
+
     if cup_active:
         var advance := Button.new()
-        advance.text = "NEXT CUP ROUND" if cup_round_index < 2 else "FINISH CUP"
-        advance.custom_minimum_size = Vector2(0, 48)
+        advance.text = "NEXT ROUND" if cup_round_index < cup_modes.size() - 1 else "FINISH MATCH"
+        advance.custom_minimum_size = Vector2(0, 52)
         advance.pressed.connect(_advance_cup)
         box.add_child(advance)
+
     var back := Button.new()
-    back.text = "BACK TO MENU"
+    back.text = "BACK TO LOBBY"
     back.custom_minimum_size = Vector2(0, 48)
     back.pressed.connect(_reload_to_menu)
     box.add_child(back)
+
+func _get_results_ranking() -> Array[int]:
+    var ranking: Array[int] = []
+    for i in range(players.size()):
+        ranking.append(i)
+    if cup_active:
+        ranking.sort_custom(func(a: int, b: int) -> bool:
+            if int(cup_points[a]) == int(cup_points[b]):
+                return a < b
+            return int(cup_points[a]) > int(cup_points[b])
+        )
+    elif mode == Mode.METEOR:
+        ranking.sort_custom(func(a: int, b: int) -> bool:
+            if int(players[a].score) == int(players[b].score):
+                return a < b
+            return int(players[a].score) > int(players[b].score)
+        )
+    elif mode == Mode.MIRROR_TUG:
+        var winner_index := 1 if result_text.contains("P2 wins") else 0
+        ranking.erase(winner_index)
+        ranking.push_front(winner_index)
+    elif mode == Mode.TWIN_SWITCH:
+        ranking.sort_custom(func(a: int, b: int) -> bool:
+            if int(duel_switch_points[a]) == int(duel_switch_points[b]):
+                return a < b
+            return int(duel_switch_points[a]) > int(duel_switch_points[b])
+        )
+    else:
+        ranking.clear()
+        var survivors := _alive_indices()
+        ranking.append_array(survivors)
+        for i in range(elimination_order.size() - 1, -1, -1):
+            var eliminated_index: int = elimination_order[i]
+            if not ranking.has(eliminated_index):
+                ranking.append(eliminated_index)
+        for i in range(players.size()):
+            if not ranking.has(i):
+                ranking.append(i)
+    return ranking
+
+func _trigger_haptic(duration_ms: int = 35) -> void:
+    var platform := get_node_or_null("/root/AndroidPlatform")
+    if platform and platform.has_method("vibrate_impact"):
+        platform.vibrate_impact(duration_ms)
 
 func _award_cup_points() -> void:
     var ranking: Array[int] = []
