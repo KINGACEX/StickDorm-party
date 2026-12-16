@@ -54,6 +54,22 @@
 - [ ] The target changes between calls, the timer ends after 48 seconds, and the winner is ranked by safe rounds.
 - [ ] Restarting resets the target, countdown, scores, misses, and elimination order.
 
+## Ghost Tag
+- [ ] Confirm the mode is selectable with 2, 3, and 4 players.
+- [ ] Exactly one random player starts as a ghost; all other players start as runners.
+- [ ] Runners move faster than ghosts and can use their ability button for a short escape dash.
+- [ ] Ghosts convert runners by contact and by a short-range directional ability pulse.
+- [ ] Converted players change appearance and join the ghost team; converted players can no longer be infected again.
+- [ ] If all players become ghosts, the latest converted player ranks first; if the timer expires, all remaining runners tie for first.
+- [ ] Restarting resets infection state, conversion order, ability cooldowns, and timer.
+
+## Placement points and ties
+- [ ] Every minigame awards 3 points for first, 2 for second, 1 for third, and 0 for fourth.
+- [ ] Players tied for first each receive 3 points; the next awarded position is third place (1 point).
+- [ ] Players tied for second each receive 2 points; the next player receives fourth-place points (0).
+- [ ] Players tied for third each receive 1 point; the remaining player receives 0.
+- [ ] Party Cup adds each round's placement points to cumulative totals and correctly rolls back points when a completed round is restarted.
+
 ## Two-player duels
 - [ ] Select two players and verify the duel section appears in the lobby.
 - [ ] Mirror Tug: push the core to each goal and verify the correct player wins.
@@ -64,13 +80,14 @@
 ## Party Cup
 - [ ] Start a cup with 2, 3, and 4 players.
 - [ ] Confirm the cup rotates Rooftop → Meteor Catch → Hot Potato Crown.
-- [ ] Confirm each round awards 5, 3, 2, and 1 points by placement.
+- [ ] Confirm each round awards 3, 2, 1, and 0 points by placement, with ties sharing the points for the tied position.
 - [ ] Restarting a completed cup round rolls back that round's points before replay.
 - [ ] Completing the replay awards exactly one set of placement points.
 - [ ] Continue through all three rounds and verify the champion uses cumulative points.
-- [ ] Verify a tied final score resolves consistently to the earliest player slot.
+- [ ] Verify tied final cup scores are shown as shared champions.
 
 ## Regression
+- [ ] Every completed standalone match displays the correct 3–2–1–0 match points.
 - [ ] Escape returns to menu.
 - [ ] Starting a new round resets scores, timers, and objects.
 - [ ] Eliminated players cannot move or receive points.
