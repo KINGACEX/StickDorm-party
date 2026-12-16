@@ -14,7 +14,7 @@ The game project is configured for landscape orientation and includes an initial
 Do not copy SDK/JDK version numbers from unrelated tutorials: use the versions supported by the exact Godot release selected for this project.
 
 ## Touch controls
-Four joystick zones are placed at the screen corners. Four ability buttons sit inward from those corners. Each movement pointer is tracked independently, so one finger should not steal another player's active joystick.
+Four joystick zones are placed at the screen corners. Four ability buttons sit inward from those corners. A Pause button is displayed during play so touchscreen players can open the pause menu without a keyboard. Each movement pointer is tracked independently, so one finger should not steal another player's active joystick.
 
 ## Device validation
 - Test 1, 2, 3, and 4 player control configurations.
@@ -27,5 +27,5 @@ Four joystick zones are placed at the screen corners. Four ability buttons sit i
 ## Known limitations
 - Safe-area insets are not yet applied to the touch zones.
 - The current zones are fixed to the 1280x720 logical viewport.
-- No controller hot-plug/device assignment is implemented.
+- Basic gamepad support assigns connected controllers to players in connection order. The left stick moves, X activates the ability, and Start pauses. Hot-plug reassignment and remapping are not yet implemented.
 - No APK build or physical-device test has been completed.
