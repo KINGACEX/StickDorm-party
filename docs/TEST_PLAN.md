@@ -170,3 +170,17 @@
 - [ ] Each player can select None, Beanie, Crown, Headphones, or Headband.
 - [ ] Selected colour and headgear appear on the player during play.
 - [ ] Colour and headgear selections persist after returning to the menu and restarting the app.
+
+
+## Automated regression coverage
+- [ ] GitHub Actions imports the project and parses all scripts.
+- [ ] GitHub Actions launches the main scene in headless mode.
+- [ ] Input priority remains keyboard → gamepad → touch.
+- [ ] Gamepad drift below the 0.22 dead zone is ignored; active axes are capped and diagonals normalized.
+- [ ] Independent touch pointers remain bound to their original player until release.
+- [ ] Ability taps route to the correct player without releasing another player's joystick.
+- [ ] Touch reset clears all active pointer assignments and vectors.
+- [ ] Player stun, ability, dash, hop and laser-lock timers decay and clamp at zero.
+- [ ] Player stun braking, acceleration and neutral friction retain their established rates.
+- [ ] Two-player touch layout keeps Player 2 in the diagonally opposite control slot.
+- [ ] Ability tap state is consumed once, not repeated across frames.
