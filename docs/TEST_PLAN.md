@@ -175,6 +175,8 @@
 ## Automated regression coverage
 - [ ] GitHub Actions imports the project and parses all scripts.
 - [ ] GitHub Actions launches the main scene in headless mode.
+- [ ] Headless integration tests start all 15 minigames and verify the playing state and expected player count.
+- [ ] All four duel modes force exactly two players even after a four-player party selection.
 - [ ] Input priority remains keyboard → gamepad → touch.
 - [ ] P1–P4 keyboard movement and ability key mappings remain unchanged.
 - [ ] Gamepad X remains the ability button; unrelated buttons do not trigger abilities.
