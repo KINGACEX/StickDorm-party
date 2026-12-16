@@ -84,16 +84,16 @@ func _input(event: InputEvent) -> void:
         return
     if event is InputEventScreenTouch:
         if event.pressed:
-            for i in range(TOUCH_ABILITIES.size()):
-                if event.position.distance_to(TOUCH_ABILITIES[i]) <= 58.0:
+            for i in range(selected_players):
+                if event.position.distance_to(_touch_ability_position(i)) <= 58.0:
                     ability_taps[i] = true
                     return
             var best_player := -1
             var best_distance := 130.0
-            for i in range(TOUCH_STICKS.size()):
+            for i in range(selected_players):
                 if touch_pointer_ids[i] != -1:
                     continue
-                var distance := event.position.distance_to(TOUCH_STICKS[i])
+                var distance := event.position.distance_to(_touch_stick_position(i))
                 if distance < best_distance:
                     best_distance = distance
                     best_player = i
@@ -415,6 +415,16 @@ func _create_rooftop() -> void:
     for i in range(players.size()):
         var cell := Vector2i(1 + (i % 2) * 3, 1 + int(i / 2) * 2)
         players[i].pos = origin + Vector2(cell.x * 94 + 46, cell.y * 74 + 36)
+
+func _touch_slot(player_index: int) -> int:
+    # In a two-player match, place P2 diagonally opposite P1 for better reach.
+    return 3 if selected_players == 2 and player_index == 1 else player_index
+
+func _touch_stick_position(player_index: int) -> Vector2:
+    return TOUCH_STICKS[_touch_slot(player_index)]
+
+func _touch_ability_position(player_index: int) -> Vector2:
+    return TOUCH_ABILITIES[_touch_slot(player_index)]
 
 func _joypad_player_index(device_id: int) -> int:
     var connected := Input.get_connected_joypads()
@@ -958,10 +968,12 @@ func _draw() -> void:
         draw_string(ThemeDB.fallback_font, Vector2(640.0 - text_width * 0.5, 120), banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#ffe08a"))
 
     if screen == Screen.PLAYING and DisplayServer.is_touchscreen_available():
-        for i in range(4):
-            draw_circle(TOUCH_STICKS[i], 64.0, Color(0.12, 0.18, 0.28, 0.72))
-            draw_arc(TOUCH_STICKS[i], 64.0, 0.0, TAU, 40, PLAYER_COLORS[i], 3.0)
-            draw_circle(TOUCH_STICKS[i] + touch_vectors[i] * 48.0, 23.0, Color(PLAYER_COLORS[i], 0.85))
-            draw_circle(TOUCH_ABILITIES[i], 38.0, Color(0.25, 0.3, 0.42, 0.88))
-            draw_arc(TOUCH_ABILITIES[i], 38.0, 0.0, TAU, 32, Color("#ffe08a"), 3.0)
-            draw_string(ThemeDB.fallback_font, TOUCH_ABILITIES[i] + Vector2(-9, 6), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+        for i in range(selected_players):
+            var stick_pos := _touch_stick_position(i)
+            var ability_pos := _touch_ability_position(i)
+            draw_circle(stick_pos, 64.0, Color(0.12, 0.18, 0.28, 0.72))
+            draw_arc(stick_pos, 64.0, 0.0, TAU, 40, PLAYER_COLORS[i], 3.0)
+            draw_circle(stick_pos + touch_vectors[i] * 48.0, 23.0, Color(PLAYER_COLORS[i], 0.85))
+            draw_circle(ability_pos, 38.0, Color(0.25, 0.3, 0.42, 0.88))
+            draw_arc(ability_pos, 38.0, 0.0, TAU, 32, Color("#ffe08a"), 3.0)
+            draw_string(ThemeDB.fallback_font, ability_pos + Vector2(-9, 6), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
