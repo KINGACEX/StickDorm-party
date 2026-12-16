@@ -28,7 +28,7 @@
 - [ ] Escape returns to menu.
 - [ ] Starting a new round resets scores, timers, and objects.
 - [ ] Eliminated players cannot move or receive points.
-- [ ] Check four simultaneous keyboard players.
+- [ ] Check four simultaneous keyboard players.\n- [ ] Connect one or more gamepads and verify connection-order player assignment.\n- [ ] Verify left-stick movement, X ability activation, and Start pause.\n- [ ] On touchscreen, tap the on-screen Pause button and verify Resume works.
 - [ ] Run project in Godot and record parser/runtime errors before calling this stage verified.
 
 
