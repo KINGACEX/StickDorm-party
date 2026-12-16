@@ -11,7 +11,7 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Mirror Tug: two-player head-to-head core-pushing duel.
 - Twin Switch Sprint: two-player sequential checkpoint race.
 - Party Cup: a three-round tournament rotating through all minigames, with cumulative placement points and a final champion.
-- Shared-screen playfield, basic HUD, and results panel.
+- Shared-screen playfield, basic HUD, ranked post-round results podium, and cumulative Party Cup standings.
 - Four keyboard layouts plus four independent touch joystick/action zones, with selectable character assignments.
 
 ## Run locally
@@ -28,13 +28,13 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 | P3 | IJKL | U |
 | P4 | TFGH | R |
 
-Escape or a connected controller's Start button opens the pause menu during a match. On touchscreen devices, use the on-screen Pause button. Resume, restart the round, or return to the menu from there. The results screen offers Restart Round and Back to Menu. During a Party Cup, it also offers Next Cup Round. Enter also returns from results.
+Escape or a connected controller's Start button opens the pause menu during a match. On touchscreen devices, use the on-screen Pause button. Android system Back opens the pause menu during play, returns to the lobby from results, and asks for exit confirmation from the lobby. Resume, restart the round, or return to the lobby from pause. The results podium ranks players and highlights the current Party Cup leader. During a Party Cup, use Next Round to continue manually or Finish Match after the third round.
 
 ## Gamepad controls
 The first connected controllers are assigned to players in connection order. Use the left stick to move and the X button to activate the character ability. Start opens the pause menu. Controller hot-plug reassignment and per-player remapping are not yet implemented.
 
 ## Project status
-This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller hot-plug reassignment and remapping, audio, character animations, save data, Android export presets, safe-area adaptation, and physical-device QA remain to be implemented. Initial connection-order gamepad assignment is available. The project has not yet been verified by running it in the Godot editor.
+This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller hot-plug reassignment and remapping, audio, character animations, persistent cosmetic loadouts, Android export presets (including the Vibrate permission), and physical-device QA remain to be implemented. The Android platform helper now handles system Back, safe-area-aware HUD positioning, screen-awake behavior, and short haptic feedback. Android rendering remains on GL Compatibility for broader low-end device support; the project targets 60 FPS but this is not a measured performance guarantee. Initial connection-order gamepad assignment is available. The project has not yet been verified by running it in the Godot editor.
 
 ## Original-IP boundary
 The project uses original character concepts and code. It does not include Stickman Party proprietary assets, source code, branding, or extracted content.
