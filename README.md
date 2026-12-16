@@ -8,6 +8,7 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Crumbling Rooftop: tile-collapse survival.
 - Meteor Catch: 45-second star collection and hazard dodge.
 - Hot Potato Crown: timed tag-and-keep-away elimination.
+- Party Cup: a three-round tournament rotating through all minigames, with cumulative placement points and a final champion.
 - Shared-screen playfield, basic HUD, and results panel.
 - Four keyboard layouts plus four independent touch joystick/action zones, with selectable character assignments.
 
@@ -31,7 +32,7 @@ Escape or a connected controller's Start button opens the pause menu during a ma
 The first connected controllers are assigned to players in connection order. Use the left stick to move and the X button to activate the character ability. Start opens the pause menu. Controller hot-plug reassignment and per-player remapping are not yet implemented.
 
 ## Project status
-This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller assignment, audio, character animations, tournament progression, save data, Android export presets, safe-area adaptation, and physical-device QA remain to be implemented. The project has not yet been verified by running it in the Godot editor.
+This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller assignment, audio, character animations, save data, Android export presets, safe-area adaptation, and physical-device QA remain to be implemented. The project has not yet been verified by running it in the Godot editor.
 
 ## Original-IP boundary
 The project uses original character concepts and code. It does not include Stickman Party proprietary assets, source code, branding, or extracted content.
