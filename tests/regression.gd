@@ -150,7 +150,7 @@ func _test_mode_result_regressions() -> void:
     main.mode = 3
     main.match_time = 0.0
     main.players = [{"alive": true, "pos": Vector2(500, 360)}, {"alive": true, "pos": Vector2(780, 360)}, {"alive": false, "pos": Vector2(640, 360)}, {"alive": false, "pos": Vector2(640, 360)}]
-    main.elimination_order = [2, 3]
+    main.elimination_order = [3, 2]
     main._award_match_points()
     _expect(main.match_points == [3, 3, 1, 0], "Bumper Ring timeout must tie equal-distance survivors and rank eliminations in reverse order.")
 
