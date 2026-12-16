@@ -24,6 +24,12 @@
 - [ ] Fuse expiry eliminates its holder.
 - [ ] Last survivor wins.
 
+## Bumper Ring Push
+- [ ] Confirm 2, 3, and 4 player spawn positions are spaced around the ring.
+- [ ] Bumping applies knockback and players outside the shrinking ring are eliminated.
+- [ ] Last player inside the ring wins; if time expires, the player closest to the centre wins.
+- [ ] Confirm ring radius, timer, and results reset when starting another round.
+
 ## Two-player duels
 - [ ] Select two players and verify the duel section appears in the lobby.
 - [ ] Mirror Tug: push the core to each goal and verify the correct player wins.
