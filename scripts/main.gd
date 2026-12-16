@@ -27,6 +27,11 @@ var crown_pending := false
 var banner := ""
 var banner_time := 0.0
 var result_text := ""
+var cup_active := false
+var cup_round_index := 0
+var cup_points := [0, 0, 0, 0]
+var cup_modes := [Mode.ROOFTOP, Mode.METEOR, Mode.CROWN]
+var elimination_order: Array[int] = []
 var rng := RandomNumberGenerator.new()
 var ability_taps := [false, false, false, false]
 var touch_vectors := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -226,6 +231,14 @@ func _show_menu() -> void:
     _add_game_button(box, "METEOR CATCH  ·  Score attack", Mode.METEOR)
     _add_game_button(box, "HOT POTATO CROWN  ·  Keep-away", Mode.CROWN)
 
+    var cup_button := Button.new()
+    cup_button.text = "PARTY CUP  ·  3-round tournament"
+    cup_button.custom_minimum_size = Vector2(0, 58)
+    cup_button.add_theme_font_size_override("font_size", 18)
+    cup_button.add_theme_color_override("font_color", Color("#ffe08a"))
+    cup_button.pressed.connect(_start_cup)
+    box.add_child(cup_button)
+
     var roster := Label.new()
     roster.text = "Pip  ·  Bramble  ·  Zuzu  ·  Mochi"
     roster.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -257,7 +270,14 @@ func _select_character(character_index: int, player_index: int) -> void:
 
 func _reload_to_menu() -> void:
     get_tree().paused = false
+    cup_active = false
     get_tree().reload_current_scene()
+
+func _start_cup() -> void:
+    cup_active = true
+    cup_round_index = 0
+    cup_points = [0, 0, 0, 0]
+    _start_game(cup_modes[cup_round_index])
 
 func _show_pause() -> void:
     if screen != Screen.PLAYING or get_tree().paused:
@@ -314,6 +334,7 @@ func _start_game(game_mode: Mode) -> void:
     crown_fuse = 15.0
     tag_lock = 0.0
     crown_pending = false
+    elimination_order.clear()
     ability_taps = [false, false, false, false]
     touch_vectors = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
     touch_pointer_ids = [-1, -1, -1, -1]
@@ -532,6 +553,8 @@ func _update_rooftop(delta: float) -> void:
                 break
         if occupied == -1:
             p.alive = false
+            if not elimination_order.has(i):
+                elimination_order.append(i)
         elif p.last_tile != occupied:
             var tile: Dictionary = tiles[occupied]
             tile.cracked = true
@@ -589,6 +612,8 @@ func _update_crown(delta: float) -> void:
         var eliminated: Dictionary = players[crown_holder]
         eliminated.alive = false
         players[crown_holder] = eliminated
+        if not elimination_order.has(crown_holder):
+            elimination_order.append(crown_holder)
         banner = "%s is out!" % eliminated.name
         banner_time = 1.1
         var survivors := _alive_indices()
@@ -633,6 +658,8 @@ func _finish_match(message: String) -> void:
         return
     screen = Screen.RESULTS
     result_text = message
+    if cup_active:
+        _award_cup_points()
     menu_panel.visible = true
     pause_button.visible = false
     hud.visible = false
@@ -654,11 +681,93 @@ func _finish_match(message: String) -> void:
         line.text = "%s  ·  %d points  ·  %s" % [p.name, p.score, "Survived" if p.alive else "Out"]
         line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         box.add_child(line)
+    if cup_active:
+        var cup_header := Label.new()
+        cup_header.text = "PARTY CUP — ROUND %d/3" % (cup_round_index + 1)
+        cup_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        cup_header.add_theme_color_override("font_color", Color("#ffe08a"))
+        box.add_child(cup_header)
+        for i in range(selected_players):
+            var standing := Label.new()
+            standing.text = "%s  ·  %d CUP POINTS" % [players[i].name, cup_points[i]]
+            standing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+            box.add_child(standing)
     var rematch := Button.new()
-    rematch.text = "PLAY AGAIN"
+    rematch.text = "RESTART ROUND"
     rematch.custom_minimum_size = Vector2(0, 48)
     rematch.pressed.connect(_restart_game)
     box.add_child(rematch)
+    if cup_active:
+        var advance := Button.new()
+        advance.text = "NEXT CUP ROUND" if cup_round_index < 2 else "FINISH CUP"
+        advance.custom_minimum_size = Vector2(0, 48)
+        advance.pressed.connect(_advance_cup)
+        box.add_child(advance)
+    var back := Button.new()
+    back.text = "BACK TO MENU"
+    back.custom_minimum_size = Vector2(0, 48)
+    back.pressed.connect(_reload_to_menu)
+    box.add_child(back)
+
+func _award_cup_points() -> void:
+    var ranking: Array[int] = []
+    if mode == Mode.METEOR:
+        for i in range(players.size()):
+            ranking.append(i)
+        ranking.sort_custom(func(a: int, b: int) -> bool:
+            if int(players[a].score) == int(players[b].score):
+                return a < b
+            return int(players[a].score) > int(players[b].score)
+        )
+    else:
+        var alive := _alive_indices()
+        for i in alive:
+            ranking.append(i)
+        for i in range(elimination_order.size() - 1, -1, -1):
+            var player_index: int = elimination_order[i]
+            if not ranking.has(player_index):
+                ranking.append(player_index)
+        for i in range(players.size()):
+            if not ranking.has(i):
+                ranking.append(i)
+    var awards := [5, 3, 2, 1]
+    for place in range(ranking.size()):
+        cup_points[ranking[place]] += awards[mini(place, awards.size() - 1)]
+
+func _advance_cup() -> void:
+    if not cup_active:
+        return
+    cup_round_index += 1
+    if cup_round_index < cup_modes.size():
+        _start_game(cup_modes[cup_round_index])
+        return
+    var champion := 0
+    for i in range(1, selected_players):
+        if cup_points[i] > cup_points[champion]:
+            champion = i
+    cup_active = false
+    screen = Screen.RESULTS
+    menu_panel.visible = true
+    pause_button.visible = false
+    hud.visible = false
+    sub_hud.visible = false
+    var box := _clear_panel()
+    var title := Label.new()
+    title.text = "PARTY CUP CHAMPION"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 32)
+    title.add_theme_color_override("font_color", Color("#ffe08a"))
+    box.add_child(title)
+    var winner := Label.new()
+    winner.text = "%s wins the cup!" % players[champion].name
+    winner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    winner.add_theme_font_size_override("font_size", 24)
+    box.add_child(winner)
+    for i in range(selected_players):
+        var line := Label.new()
+        line.text = "%s  ·  %d CUP POINTS" % [players[i].name, cup_points[i]]
+        line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        box.add_child(line)
     var back := Button.new()
     back.text = "BACK TO MENU"
     back.custom_minimum_size = Vector2(0, 48)
