@@ -20,6 +20,7 @@ func _run() -> void:
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
     _test_character_data()
+    await _test_all_mode_launches()
     if failures.is_empty():
         print("REGRESSION TESTS: PASS")
         quit(0)
@@ -198,3 +199,18 @@ func _test_ability_mappings() -> void:
     touch.pressed = true
     _expect(router.handle_touch_event(touch, 4, sticks, abilities) == -1, "Touch routing must safely clamp to the supplied player-position arrays.")
     _expect(router.touch_pointer_ids[0] == 5, "A valid player slot must still receive a touch when fewer position slots are supplied.")
+
+func _test_all_mode_launches() -> void:
+    var main := Main.new()
+    root.add_child(main)
+    await process_frame
+    for mode_index in range(15):
+        main.selected_players = 4
+        main._start_game(mode_index)
+        var expected_players := 2 if mode_index >= 11 else 4
+        _expect(main.screen == 1, "Every minigame must enter the playing state.")
+        _expect(main.mode == mode_index, "Every minigame must retain its selected mode index.")
+        _expect(main.players.size() == expected_players, "Every minigame must create the expected number of players.")
+        _expect(main.players.size() >= 2, "Every minigame must start with at least two players.")
+    main.queue_free()
+    await process_frame
