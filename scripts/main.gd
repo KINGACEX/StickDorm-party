@@ -30,6 +30,7 @@ var result_text := ""
 var cup_active := false
 var cup_round_index := 0
 var cup_points := [0, 0, 0, 0]
+var cup_round_awards := [0, 0, 0, 0]
 var cup_modes := [Mode.ROOFTOP, Mode.METEOR, Mode.CROWN]
 var elimination_order: Array[int] = []
 var rng := RandomNumberGenerator.new()
@@ -323,6 +324,10 @@ func _resume_game() -> void:
 func _restart_game() -> void:
     get_tree().paused = false
     pause_panel.visible = false
+    if cup_active and screen == Screen.RESULTS:
+        for i in range(selected_players):
+            cup_points[i] -= cup_round_awards[i]
+        cup_round_awards = [0, 0, 0, 0]
     _start_game(mode)
 
 func _start_game(game_mode: Mode) -> void:
@@ -341,6 +346,7 @@ func _start_game(game_mode: Mode) -> void:
     tag_lock = 0.0
     crown_pending = false
     elimination_order.clear()
+    cup_round_awards = [0, 0, 0, 0]
     ability_taps = [false, false, false, false]
     touch_vectors = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
     touch_pointer_ids = [-1, -1, -1, -1]
@@ -737,8 +743,11 @@ func _award_cup_points() -> void:
             if not ranking.has(i):
                 ranking.append(i)
     var awards := [5, 3, 2, 1]
+    cup_round_awards = [0, 0, 0, 0]
     for place in range(ranking.size()):
-        cup_points[ranking[place]] += awards[mini(place, awards.size() - 1)]
+        var points: int = awards[mini(place, awards.size() - 1)]
+        cup_points[ranking[place]] += points
+        cup_round_awards[ranking[place]] = points
 
 func _advance_cup() -> void:
     if not cup_active:
