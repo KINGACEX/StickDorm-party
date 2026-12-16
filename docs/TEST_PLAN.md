@@ -68,3 +68,10 @@
 - [ ] Haptic feedback is triggered on elimination and round completion when the Android Vibrate permission is enabled.
 - [ ] Confirm the device remains awake during a match and returns to normal behavior after app exit.
 - [ ] Verify 60 FPS on physical devices; the configured frame cap is not proof of sustained performance.
+
+## Player cosmetics
+- [ ] Each active player can select a distinct colour from the lobby.
+- [ ] Colour selection skips colours already selected by another active player.
+- [ ] Each player can select None, Beanie, Crown, Headphones, or Headband.
+- [ ] Selected colour and headgear appear on the player during play.
+- [ ] Colour and headgear selections persist after returning to the menu and restarting the app.
