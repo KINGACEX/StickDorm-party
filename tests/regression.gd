@@ -14,6 +14,7 @@ func _run() -> void:
     _test_touch_routing()
     _test_player_controller()
     _test_main_control_compatibility()
+    _test_tie_aware_scoring()
     if failures.is_empty():
         print("REGRESSION TESTS: PASS")
         quit(0)
@@ -95,4 +96,15 @@ func _test_main_control_compatibility() -> void:
     main.ability_taps[0] = true
     _expect(main._ability_just_pressed(0), "A queued ability tap must be consumed.")
     _expect(not main._ability_just_pressed(0), "An ability tap must not repeat on the following frame.")
+    main.free()
+
+func _test_tie_aware_scoring() -> void:
+    var main := Main.new()
+    main.mode = 1 # Meteor Catch: rank by score.
+    main.players.append({"score": 10})
+    main.players.append({"score": 10})
+    main.players.append({"score": 5})
+    main.players.append({"score": 0})
+    main._award_match_points()
+    _expect(main.match_points == [3, 3, 1, 0], "Tied first place must share three points and skip second place.")
     main.free()
