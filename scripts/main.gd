@@ -12,6 +12,8 @@ enum Screen { MENU, PLAYING, RESULTS }
 var screen := Screen.MENU
 var mode := Mode.ROOFTOP
 var selected_players := 4
+var selected_character_indices := [0, 1, 2, 3]
+var character_selectors: Array[OptionButton] = []
 var players: Array[Dictionary] = []
 var tiles: Array[Dictionary] = []
 var objects: Array[Dictionary] = []
@@ -108,8 +110,8 @@ func _build_ui() -> void:
     add_child(ui_layer)
 
     menu_panel = PanelContainer.new()
-    menu_panel.position = Vector2(350, 90)
-    menu_panel.size = Vector2(580, 540)
+    menu_panel.position = Vector2(320, 60)
+    menu_panel.size = Vector2(640, 600)
     ui_layer.add_child(menu_panel)
 
     hud = Label.new()
@@ -167,6 +169,29 @@ func _show_menu() -> void:
         count_button.pressed.connect(_select_player_count.bind(count))
         row.add_child(count_button)
 
+    var character_label := Label.new()
+    character_label.text = "CHOOSE EACH PLAYER'S CHARACTER"
+    character_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    box.add_child(character_label)
+
+    character_selectors.clear()
+    var character_row := HBoxContainer.new()
+    character_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    character_row.add_theme_constant_override("separation", 5)
+    box.add_child(character_row)
+    for player_index in range(4):
+        var selector := OptionButton.new()
+        selector.custom_minimum_size = Vector2(135, 42)
+        selector.tooltip_text = "Character for Player %d" % (player_index + 1)
+        for character_index in range(CharacterData.ROSTER.size()):
+            var character: Dictionary = CharacterData.get_character(character_index)
+            selector.add_item("P%d: %s" % [player_index + 1, character.name])
+        selector.select(selected_character_indices[player_index])
+        selector.visible = player_index < selected_players
+        selector.item_selected.connect(_select_character.bind(player_index))
+        character_row.add_child(selector)
+        character_selectors.append(selector)
+
     var game_label := Label.new()
     game_label.text = "SELECT A MINI-GAME"
     game_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -198,7 +223,12 @@ func _add_game_button(parent: VBoxContainer, text_value: String, game_mode: Mode
 
 func _select_player_count(count: int) -> void:
     selected_players = count
+    for i in range(character_selectors.size()):
+        character_selectors[i].visible = i < selected_players
     sub_hud.text = "%d players selected." % count
+
+func _select_character(character_index: int, player_index: int) -> void:
+    selected_character_indices[player_index] = character_index
 
 func _reload_to_menu() -> void:
     get_tree().reload_current_scene()
@@ -233,7 +263,7 @@ func _start_game(game_mode: Mode) -> void:
 func _create_players() -> void:
     players.clear()
     for i in range(selected_players):
-        var character: Dictionary = CharacterData.get_character(i)
+        var character: Dictionary = CharacterData.get_character(selected_character_indices[i])
         players.append({
             "id": i,
             "name": character.name,
