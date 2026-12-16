@@ -15,6 +15,7 @@ func _run() -> void:
     _test_player_controller()
     _test_main_control_compatibility()
     _test_tie_aware_scoring()
+    _test_mode_result_regressions()
     if failures.is_empty():
         print("REGRESSION TESTS: PASS")
         quit(0)
@@ -118,4 +119,39 @@ func _test_tie_aware_scoring() -> void:
     main.players = [{"score": 10}, {"score": 10}, {"score": 0}, {"score": 0}]
     main._award_match_points()
     _expect(main.cup_points == [7, 7, 1, 1], "Party Cup must accumulate tie-aware round awards exactly once.")
+    main.free()
+
+func _test_mode_result_regressions() -> void:
+    var main := Main.new()
+
+    # Laser survivors with equal hit counts share the same placement.
+    main.mode = 8
+    main.players = [{"alive": true, "laser_hits": 0}, {"alive": true, "laser_hits": 0}, {"alive": false, "laser_hits": 3}]
+    main.elimination_order = [2]
+    main.match_time = 0.0
+    main._award_match_points()
+    _expect(main.match_points == [3, 3, 0], "Laser Sweeper survivors tied on hits must share first place.")
+
+    # Colour-pad rankings prefer survivors, then safe rounds, then fewer misses.
+    main.mode = 6
+    main.players = [{"alive": true, "score": 4, "pad_misses": 1}, {"alive": true, "score": 3, "pad_misses": 0}, {"alive": false, "score": 5, "pad_misses": 0}]
+    main._award_match_points()
+    _expect(main.match_points == [3, 2, 0], "Color Pad Freeze must rank survivors ahead of eliminated players.")
+
+    # All runners still alive when time expires tie for first.
+    main.mode = 7
+    main.match_time = 0.0
+    main.players = [{"is_ghost": true}, {"is_ghost": false}, {"is_ghost": false}, {"is_ghost": true}]
+    main.ghost_order = [0, 3]
+    main._award_match_points()
+    _expect(main.match_points == [1, 3, 3, 0], "Ghost Tag timer expiry must award shared first place to all surviving runners.")
+
+    # Equal-distance survivors share first place in the shrinking ring timeout.
+    main.mode = 3
+    main.match_time = 0.0
+    main.players = [{"alive": true, "pos": Vector2(500, 360)}, {"alive": true, "pos": Vector2(780, 360)}, {"alive": false, "pos": Vector2(640, 360)}, {"alive": false, "pos": Vector2(640, 360)}]
+    main.elimination_order = [2, 3]
+    main._award_match_points()
+    _expect(main.match_points == [3, 3, 1, 0], "Bumper Ring timeout must tie equal-distance survivors and rank eliminations in reverse order.")
+
     main.free()
