@@ -207,6 +207,7 @@ func _test_all_mode_launches() -> void:
     for mode_index in range(15):
         main.selected_players = 4
         main._start_game(mode_index)
+        main._process(0.016)
         var expected_players := 2 if mode_index >= 11 else 4
         _expect(main.screen == 1, "Every minigame must enter the playing state.")
         _expect(main.mode == mode_index, "Every minigame must retain its selected mode index.")
