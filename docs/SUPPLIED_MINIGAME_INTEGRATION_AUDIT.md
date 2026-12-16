@@ -12,7 +12,7 @@ Integration will therefore be incremental: preserve the current build, implement
 - `project.godot` targets Godot 4.3 and has no `GameManager` autoload.
 - The current controller is a dictionary-based player simulation in `main.gd`; there is no `PartyPlayer.tscn` or `party_player.gd`.
 - Touch input is handled directly by `main.gd`; `FourPlayerCornerTouchController` is not present.
-- Six party modes and two duel modes are currently wired into the menu and draw/update loop.
+- Seven party modes and two duel modes are currently wired into the menu and draw/update loop.
 - The supplied scene paths for the ten party games and four duels do not exist yet.
 
 ## Important corrections before using the supplied code
@@ -48,7 +48,7 @@ Integration will therefore be incremental: preserve the current build, implement
 3. Wall Bounce Volley
 4. Shockwave Stand-Off
 
-The current playable roster contains eight of the fourteen supplied concepts: six party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, Bumper Ring Push, Relay Crate Rush, and Ricochet Dodge) plus two duels (Mirror Tug and Twin Switch Sprint). Six concepts remain unimplemented: four additional party modes and two duels. The current game also includes a three-round Party Cup, a ranked results screen, player cosmetics, and initial Android platform handling.
+The current playable roster contains nine of the fourteen supplied concepts: seven party modes (Crumbling Rooftop, Meteor Catch, Hot Potato Crown, Bumper Ring Push, Relay Crate Rush, Ricochet Dodge, and Color Pad Freeze) plus two duels (Mirror Tug and Twin Switch Sprint). Five concepts remain unimplemented: three additional party modes and two duels. The current game also includes a three-round Party Cup, a ranked results screen, player cosmetics, and initial Android platform handling.
 
 ## Integration sequence
 
@@ -58,6 +58,7 @@ The current playable roster contains eight of the fourteen supplied concepts: si
 - [x] Implement Twin Switch Sprint in the existing controller architecture; physical scoring/reset tests remain pending.
 - [x] Add Relay Crate Rush as the second additional party mode; gameplay acceptance and physical QA remain pending.
 - [x] Add Ricochet Dodge as the third additional party mode; gameplay acceptance and physical QA remain pending.
+- [x] Add Color Pad Freeze as the fourth additional party mode; gameplay acceptance and physical QA remain pending.
 - [ ] Add remaining party modes in small batches, with a dedicated test for every mode.
 - [ ] Extract a shared player controller and input adapter only after parity with the current keyboard, touch, and gamepad controls is demonstrated.
 - [ ] Move to scene-based rotation only when every roster entry has a valid scene and automated smoke test.
