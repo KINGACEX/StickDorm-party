@@ -3,6 +3,7 @@ extends RefCounted
 ## Priority and dead-zone values intentionally preserve the original controls.
 
 const JOYSTICK_DEADZONE := 0.22
+const ABILITY_KEYS := [KEY_V, KEY_CTRL, KEY_U, KEY_R]
 const KEY_LAYOUTS := [
     [KEY_A, KEY_D, KEY_W, KEY_S],
     [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN],
@@ -40,14 +41,15 @@ func reset_touch() -> void:
 
 ## Returns the player index when an ability button is tapped, otherwise -1.
 func handle_touch_event(event: InputEvent, player_count: int, stick_positions: Array, ability_positions: Array) -> int:
+    var safe_player_count: int = mini(player_count, mini(stick_positions.size(), mini(ability_positions.size(), touch_vectors.size())))
     if event is InputEventScreenTouch:
         if event.pressed:
-            for i in range(player_count):
+            for i in range(safe_player_count):
                 if event.position.distance_to(ability_positions[i]) <= 58.0:
                     return i
             var best_player := -1
             var best_distance := 130.0
-            for i in range(player_count):
+            for i in range(safe_player_count):
                 if touch_pointer_ids[i] != -1:
                     continue
                 var distance: float = event.position.distance_to(stick_positions[i])
@@ -99,3 +101,12 @@ func player_direction(player_index: int) -> Vector2:
     if player_index < 0 or player_index >= touch_vectors.size():
         return Vector2.ZERO
     return resolve_direction(keyboard_direction(player_index), gamepad_direction(player_index), touch_vectors[player_index])
+
+func ability_player_for_key(keycode: int) -> int:
+    for i in range(ABILITY_KEYS.size()):
+        if keycode == ABILITY_KEYS[i]:
+            return i
+    return -1
+
+func is_ability_joypad_button(button_index: int) -> bool:
+    return button_index == JOY_BUTTON_X
