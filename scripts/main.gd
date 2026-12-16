@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, GEM_HOARD, GHOST_LANTERN_TAG, WALL_BOUNCE_VOLLEY, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, COLOR_PAD_FREEZE, GHOST_TAG, LASER_SWEEPER_HOP, GEM_HOARD, GHOST_LANTERN_TAG, WALL_BOUNCE_VOLLEY, SHOCKWAVE_STAND_OFF, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -49,6 +49,10 @@ var lantern_score_clock := 1.0
 var lantern_transfer_lock := 0.0
 var duel_volley_points := [0, 0]
 var duel_volley_guard := [0.0, 0.0]
+var shockwave_points := [0, 0]
+var shockwave_radius := [0.0, 0.0]
+var shockwave_time := [0.0, 0.0]
+var shockwave_hit := [false, false]
 var match_points := [0, 0, 0, 0]
 const COLOR_PAD_POSITIONS := [Vector2(400, 235), Vector2(880, 235), Vector2(400, 485), Vector2(880, 485)]
 const COLOR_PAD_COLORS := [Color("#f05b67"), Color("#4aa3ff"), Color("#58c98b"), Color("#f0c45b")]
@@ -148,6 +152,8 @@ func _process(delta: float) -> void:
                 _update_ghost_lantern_tag(delta)
             Mode.WALL_BOUNCE_VOLLEY:
                 _update_wall_bounce_volley(delta)
+            Mode.SHOCKWAVE_STAND_OFF:
+                _update_shockwave_stand_off(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -369,6 +375,7 @@ func _show_menu() -> void:
     _add_game_button(box, "GEM HOARD SCRAMBLE  ·  Collect the treasure", Mode.GEM_HOARD)
     _add_game_button(box, "GHOST LANTERN TAG  ·  Hold the light", Mode.GHOST_LANTERN_TAG)
     _add_game_button(box, "WALL BOUNCE VOLLEY  ·  Rally the orb", Mode.WALL_BOUNCE_VOLLEY)
+    _add_game_button(box, "SHOCKWAVE STAND-OFF  ·  Push rivals out", Mode.SHOCKWAVE_STAND_OFF)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -522,7 +529,7 @@ func _start_game(game_mode: Mode) -> void:
         platform.set_keep_screen_on(true)
     get_tree().paused = false
     pause_panel.visible = false
-    if game_mode == Mode.WALL_BOUNCE_VOLLEY or game_mode == Mode.MIRROR_TUG or game_mode == Mode.TWIN_SWITCH:
+    if game_mode == Mode.WALL_BOUNCE_VOLLEY or game_mode == Mode.SHOCKWAVE_STAND_OFF or game_mode == Mode.MIRROR_TUG or game_mode == Mode.TWIN_SWITCH:
         selected_players = 2
     mode = game_mode
     screen = Screen.PLAYING
@@ -550,6 +557,10 @@ func _start_game(game_mode: Mode) -> void:
     lantern_transfer_lock = 0.0
     duel_volley_points = [0, 0]
     duel_volley_guard = [0.0, 0.0]
+    shockwave_points = [0, 0]
+    shockwave_radius = [0.0, 0.0]
+    shockwave_time = [0.0, 0.0]
+    shockwave_hit = [false, false]
     match_points = [0, 0, 0, 0]
     tag_lock = 0.0
     crown_pending = false
@@ -620,6 +631,14 @@ func _start_game(game_mode: Mode) -> void:
         duel_volley_guard = [0.0, 0.0]
         duel_orb_pos = Vector2(640.0, 360.0)
         duel_orb_vel = Vector2(370.0 * (1.0 if rng.randf() < 0.5 else -1.0), rng.randf_range(-170.0, 170.0))
+    elif mode == Mode.SHOCKWAVE_STAND_OFF:
+        match_time = 60.0
+        players[0].pos = Vector2(430.0, 360.0)
+        players[1].pos = Vector2(850.0, 360.0)
+        shockwave_points = [0, 0]
+        shockwave_radius = [0.0, 0.0]
+        shockwave_time = [0.0, 0.0]
+        shockwave_hit = [false, false]
     elif mode == Mode.MIRROR_TUG:
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
@@ -787,6 +806,9 @@ func _update_players(delta: float) -> void:
         elif mode == Mode.WALL_BOUNCE_VOLLEY:
             p.pos.x = ARENA.position.x + 54.0 if i == 0 else ARENA.end.x - 54.0
             p.pos.y = clampf(p.pos.y, ARENA.position.y + 55.0, ARENA.end.y - 55.0)
+        elif mode == Mode.SHOCKWAVE_STAND_OFF:
+            p.pos.x = clampf(p.pos.x, ARENA.position.x - 90.0, ARENA.end.x + 90.0)
+            p.pos.y = clampf(p.pos.y, ARENA.position.y - 90.0, ARENA.end.y + 90.0)
         elif mode == Mode.BUMPER_RING:
             p.pos.x = clampf(p.pos.x, 28.0, 1252.0)
             p.pos.y = clampf(p.pos.y, 28.0, 692.0)
@@ -800,6 +822,13 @@ func _update_players(delta: float) -> void:
 
 func _use_ability(player_index: int) -> void:
     var p: Dictionary = players[player_index]
+    if mode == Mode.SHOCKWAVE_STAND_OFF:
+        p.ability_cd = 2.2
+        shockwave_radius[player_index] = 0.0
+        shockwave_time[player_index] = 0.58
+        shockwave_hit[player_index] = false
+        players[player_index] = p
+        return
     if mode == Mode.WALL_BOUNCE_VOLLEY:
         p.ability_cd = 3.5
         duel_volley_guard[player_index] = 0.7
@@ -1346,6 +1375,57 @@ func _update_laser_sweeper_hop(delta: float) -> void:
                     banner_time = 1.0
         players[i] = p
 
+func _update_shockwave_stand_off(delta: float) -> void:
+    match_time -= delta
+    for attacker in range(2):
+        if shockwave_time[attacker] <= 0.0:
+            continue
+        shockwave_time[attacker] = maxf(0.0, float(shockwave_time[attacker]) - delta)
+        shockwave_radius[attacker] += 900.0 * delta
+        var target := 1 - attacker
+        if not shockwave_hit[attacker]:
+            var distance: float = players[attacker].pos.distance_to(players[target].pos)
+            if absf(distance - shockwave_radius[attacker]) <= 34.0:
+                var push_direction: Vector2 = (players[target].pos - players[attacker].pos).normalized()
+                if push_direction == Vector2.ZERO:
+                    push_direction = Vector2.RIGHT if attacker == 0 else Vector2.LEFT
+                players[target].vel += push_direction * 760.0
+                players[target].stun = maxf(float(players[target].stun), 0.32)
+                shockwave_hit[attacker] = true
+                banner = "P%d SHOCKWAVE CONNECTED!" % (attacker + 1)
+                banner_time = 0.65
+                _trigger_haptic(26)
+        if shockwave_time[attacker] <= 0.0:
+            shockwave_radius[attacker] = 0.0
+            shockwave_hit[attacker] = false
+
+    for player_index in range(2):
+        var pos: Vector2 = players[player_index].pos
+        if pos.x < ARENA.position.x - 48.0 or pos.x > ARENA.end.x + 48.0 or pos.y < ARENA.position.y - 48.0 or pos.y > ARENA.end.y + 48.0:
+            var scorer := 1 - player_index
+            shockwave_points[scorer] += 1
+            banner = "P%d RING-OUT!  P%d SCORES" % [player_index + 1, scorer + 1]
+            banner_time = 0.9
+            _trigger_haptic(38)
+            for i in range(2):
+                players[i].pos = Vector2(430.0, 360.0) if i == 0 else Vector2(850.0, 360.0)
+                players[i].vel = Vector2.ZERO
+                players[i].stun = 0.0
+                shockwave_radius[i] = 0.0
+                shockwave_time[i] = 0.0
+                shockwave_hit[i] = false
+            break
+
+    if shockwave_points[0] >= 3 or shockwave_points[1] >= 3:
+        var winner := 0 if shockwave_points[0] > shockwave_points[1] else 1
+        _finish_match("%s wins Shockwave Stand-Off %d–%d!" % [players[winner].name, shockwave_points[winner], shockwave_points[1 - winner]])
+    elif match_time <= 0.0:
+        if shockwave_points[0] == shockwave_points[1]:
+            _finish_match("Shockwave Stand-Off ends in a draw!")
+        else:
+            var winner := 0 if shockwave_points[0] > shockwave_points[1] else 1
+            _finish_match("%s wins Shockwave Stand-Off %d–%d!" % [players[winner].name, shockwave_points[winner], shockwave_points[1 - winner]])
+
 func _update_wall_bounce_volley(delta: float) -> void:
     match_time -= delta
     for i in range(2):
@@ -1440,7 +1520,7 @@ func _alive_indices() -> Array[int]:
 func _check_match_end() -> void:
     if screen != Screen.PLAYING:
         return
-    if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH or mode == Mode.WALL_BOUNCE_VOLLEY:
+    if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH or mode == Mode.WALL_BOUNCE_VOLLEY or mode == Mode.SHOCKWAVE_STAND_OFF:
         return
     if mode == Mode.GHOST_TAG:
         return
@@ -1585,6 +1665,8 @@ func _finish_match(message: String) -> void:
             detail = "%d seconds held" % int(p.score)
         elif mode == Mode.WALL_BOUNCE_VOLLEY:
             detail = "%d points" % duel_volley_points[player_index]
+        elif mode == Mode.SHOCKWAVE_STAND_OFF:
+            detail = "%d ring-outs" % shockwave_points[player_index]
         elif mode == Mode.RICOCHET_DODGE:
             detail = "%d/3 hits" % int(p.hits)
         elif mode == Mode.COLOR_PAD_FREEZE:
@@ -1659,6 +1741,8 @@ func _get_results_ranking() -> Array[int]:
             var eliminated_index: int = elimination_order[i]
             if not ranking.has(eliminated_index):
                 ranking.append(eliminated_index)
+    elif mode == Mode.SHOCKWAVE_STAND_OFF:
+        ranking = [0, 1] if shockwave_points[0] >= shockwave_points[1] else [1, 0]
     elif mode == Mode.WALL_BOUNCE_VOLLEY:
         ranking = [0, 1] if duel_volley_points[0] >= duel_volley_points[1] else [1, 0]
     elif mode == Mode.GHOST_TAG:
@@ -1750,6 +1834,8 @@ func _players_tied(a: int, b: int) -> bool:
             return int(duel_switch_points[a]) == int(duel_switch_points[b])
         Mode.WALL_BOUNCE_VOLLEY:
             return duel_volley_points[a] == duel_volley_points[b]
+        Mode.SHOCKWAVE_STAND_OFF:
+            return shockwave_points[a] == shockwave_points[b]
         Mode.MIRROR_TUG:
             return result_text.contains("draw")
         _:
@@ -1822,7 +1908,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "GEM HOARD SCRAMBLE", "GHOST LANTERN TAG", "WALL BOUNCE VOLLEY", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "GEM HOARD SCRAMBLE", "GHOST LANTERN TAG", "WALL BOUNCE VOLLEY", "SHOCKWAVE STAND-OFF", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1842,6 +1928,8 @@ func _update_hud() -> void:
         sub_hud.text = "HOLD THE LANTERN TO SCORE  ·  P%d CARRIES IT  ·  %02d s  ·  " % [lantern_holder + 1, ceili(maxf(0.0, match_time))] + "   ".join(player_lines)
     elif mode == Mode.WALL_BOUNCE_VOLLEY:
         sub_hud.text = "FIRST TO 5  ·  P1 %d — %d P2  ·  %02d s  ·  ABILITY = WIDER PADDLE" % [duel_volley_points[0], duel_volley_points[1], ceili(maxf(0.0, match_time))]
+    elif mode == Mode.SHOCKWAVE_STAND_OFF:
+        sub_hud.text = "FIRST TO 3 RING-OUTS  ·  P1 %d — %d P2  ·  %02d s  ·  ABILITY = SHOCKWAVE" % [shockwave_points[0], shockwave_points[1], ceili(maxf(0.0, match_time))]
     elif mode == Mode.LASER_SWEEPER_HOP:
         var laser_lines: Array[String] = []
         for i in range(players.size()):
@@ -1963,6 +2051,12 @@ func _draw() -> void:
             ]), Color("#ffd54f"))
             draw_rect(Rect2(crown_pos + Vector2(-17, 8), Vector2(34, 8)), Color("#e6a82d"), true)
 
+    elif mode == Mode.SHOCKWAVE_STAND_OFF:
+        for i in range(2):
+            if shockwave_time[i] > 0.0:
+                draw_arc(players[i].pos, shockwave_radius[i], 0.0, TAU, 64, Color("#ffe08a"), 7.0)
+                draw_circle(players[i].pos, 10.0, Color("#fff0b0"))
+        draw_arc(Vector2(640.0, 360.0), 235.0, 0.0, TAU, 80, Color(1, 1, 1, 0.16), 3.0)
     elif mode == Mode.WALL_BOUNCE_VOLLEY:
         draw_line(Vector2(640.0, ARENA.position.y), Vector2(640.0, ARENA.end.y), Color(1, 1, 1, 0.18), 3.0)
         draw_rect(Rect2(players[0].pos + Vector2(-12, -76 - (42 if duel_volley_guard[0] > 0.0 else 0)), Vector2(24, 152 + (84 if duel_volley_guard[0] > 0.0 else 0))), Color(_player_color(0), 0.45), true)
