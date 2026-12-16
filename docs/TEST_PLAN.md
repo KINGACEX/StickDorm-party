@@ -2,7 +2,7 @@
 
 ## Lobby
 - [ ] Select 2, 3, and 4 players.
-- [ ] Launch all three minigames from the menu.
+- [ ] Launch each listed minigame from the menu.
 - [ ] Confirm player colours and character names are consistent.
 
 ## Crumbling Rooftop
@@ -37,6 +37,14 @@
 - [ ] The carried crate follows its player; delivery removes it and new crates continue spawning.
 - [ ] The 60-second timer ends the round and ranks players by deliveries, with stable player-slot tie breaks.
 - [ ] Restarting the round resets crates, carrying state, score, and timer.
+
+## Ricochet Dodge
+- [ ] Confirm the mode is selectable with 2, 3, and 4 players.
+- [ ] Discs spawn from arena edges and bounce off all four arena boundaries.
+- [ ] A disc hit increments the affected player's hit count once and triggers brief invulnerability.
+- [ ] Three hits eliminate a player; eliminated players no longer move or receive hits.
+- [ ] The last survivor wins, or the 50-second timer ranks remaining players by fewest hits.
+- [ ] Restarting resets discs, hit counts, hit locks, eliminations, and timer.
 
 ## Two-player duels
 - [ ] Select two players and verify the duel section appears in the lobby.
