@@ -37,6 +37,7 @@ const TOUCH_ABILITIES := [Vector2(270, 605), Vector2(1010, 605), Vector2(270, 11
 
 var ui_layer: CanvasLayer
 var menu_panel: PanelContainer
+var pause_panel: PanelContainer
 var hud: Label
 var sub_hud: Label
 
@@ -101,18 +102,25 @@ func _unhandled_input(event: InputEvent) -> void:
             if event.keycode == ability_keys[i]:
                 ability_taps[i] = true
         if event.keycode == KEY_ESCAPE and screen == Screen.PLAYING:
-            _reload_to_menu()
+            _show_pause()
         elif event.keycode == KEY_ENTER and screen == Screen.RESULTS:
             _reload_to_menu()
 
 func _build_ui() -> void:
     ui_layer = CanvasLayer.new()
+    ui_layer.process_mode = Node.PROCESS_MODE_ALWAYS
     add_child(ui_layer)
 
     menu_panel = PanelContainer.new()
     menu_panel.position = Vector2(320, 60)
     menu_panel.size = Vector2(640, 600)
     ui_layer.add_child(menu_panel)
+
+    pause_panel = PanelContainer.new()
+    pause_panel.position = Vector2(440, 230)
+    pause_panel.size = Vector2(400, 260)
+    pause_panel.visible = false
+    ui_layer.add_child(pause_panel)
 
     hud = Label.new()
     hud.position = Vector2(24, 14)
@@ -231,9 +239,52 @@ func _select_character(character_index: int, player_index: int) -> void:
     selected_character_indices[player_index] = character_index
 
 func _reload_to_menu() -> void:
+    get_tree().paused = false
     get_tree().reload_current_scene()
 
+func _show_pause() -> void:
+    if screen != Screen.PLAYING or get_tree().paused:
+        return
+    get_tree().paused = true
+    pause_panel.visible = true
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 14)
+    for child in pause_panel.get_children():
+        child.queue_free()
+    pause_panel.add_child(box)
+    var title := Label.new()
+    title.text = "PAUSED"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 28)
+    box.add_child(title)
+    var resume := Button.new()
+    resume.text = "RESUME"
+    resume.custom_minimum_size = Vector2(0, 48)
+    resume.pressed.connect(_resume_game)
+    box.add_child(resume)
+    var restart := Button.new()
+    restart.text = "RESTART ROUND"
+    restart.custom_minimum_size = Vector2(0, 48)
+    restart.pressed.connect(_restart_game)
+    box.add_child(restart)
+    var back := Button.new()
+    back.text = "BACK TO MENU"
+    back.custom_minimum_size = Vector2(0, 48)
+    back.pressed.connect(_reload_to_menu)
+    box.add_child(back)
+
+func _resume_game() -> void:
+    pause_panel.visible = false
+    get_tree().paused = false
+
+func _restart_game() -> void:
+    get_tree().paused = false
+    pause_panel.visible = false
+    _start_game(mode)
+
 func _start_game(game_mode: Mode) -> void:
+    get_tree().paused = false
+    pause_panel.visible = false
     mode = game_mode
     screen = Screen.PLAYING
     menu_panel.visible = false
@@ -565,9 +616,14 @@ func _finish_match(message: String) -> void:
         line.text = "%s  ·  %d points  ·  %s" % [p.name, p.score, "Survived" if p.alive else "Out"]
         line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         box.add_child(line)
+    var rematch := Button.new()
+    rematch.text = "PLAY AGAIN"
+    rematch.custom_minimum_size = Vector2(0, 48)
+    rematch.pressed.connect(_restart_game)
+    box.add_child(rematch)
     var back := Button.new()
     back.text = "BACK TO MENU"
-    back.custom_minimum_size = Vector2(0, 52)
+    back.custom_minimum_size = Vector2(0, 48)
     back.pressed.connect(_reload_to_menu)
     box.add_child(back)
 
