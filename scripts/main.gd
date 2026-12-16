@@ -740,7 +740,7 @@ func _player_direction(player_index: int) -> Vector2:
     return input_router.resolve_direction(keyboard, joystick, input_router.touch_vectors[player_index])
 
 func _ability_just_pressed(player_index: int) -> bool:
-    var pressed := ability_taps[player_index]
+    var pressed: bool = bool(ability_taps[player_index])
     ability_taps[player_index] = false
     return pressed
 
@@ -814,7 +814,7 @@ func _use_ability(player_index: int) -> void:
                 p.vel = burst_direction * 460.0
         else:
             p.ability_cd = 2.0
-            var chase_direction := (players[lantern_holder].pos - p.pos).normalized() if lantern_holder >= 0 and lantern_holder < players.size() else Vector2.ZERO
+            var chase_direction: Vector2 = (players[lantern_holder].pos - p.pos).normalized() if lantern_holder >= 0 and lantern_holder < players.size() else Vector2.ZERO
             if chase_direction != Vector2.ZERO:
                 p.vel = chase_direction * 400.0
                 p.dash = 0.18
@@ -1467,7 +1467,7 @@ func _update_mirror_tug(delta: float) -> void:
             continue
         var offset: Vector2 = duel_orb_pos - p.pos
         if offset.length() < 48.0 and offset.length() > 0.01:
-            var push_strength := 520.0 + p.vel.length() * 0.35
+            var push_strength: float = 520.0 + p.vel.length() * 0.35
             duel_orb_vel += offset.normalized() * push_strength * delta
     duel_orb_pos += duel_orb_vel * delta
     duel_orb_vel = duel_orb_vel.move_toward(Vector2.ZERO, 300.0 * delta)
