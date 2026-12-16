@@ -717,27 +717,7 @@ func _joypad_player_index(device_id: int) -> int:
     return input_router.joypad_player_index(device_id, selected_players)
 
 func _player_direction(player_index: int) -> Vector2:
-    var key_sets := [
-        [KEY_A, KEY_D, KEY_W, KEY_S],
-        [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN],
-        [KEY_J, KEY_L, KEY_I, KEY_K],
-        [KEY_F, KEY_H, KEY_T, KEY_G]
-    ]
-    var keys: Array = key_sets[player_index]
-    var keyboard := Vector2.ZERO
-    if Input.is_key_pressed(keys[0]): keyboard.x -= 1.0
-    if Input.is_key_pressed(keys[1]): keyboard.x += 1.0
-    if Input.is_key_pressed(keys[2]): keyboard.y -= 1.0
-    if Input.is_key_pressed(keys[3]): keyboard.y += 1.0
-    var joystick := Vector2.ZERO
-    var connected := Input.get_connected_joypads()
-    if player_index < connected.size():
-        var device_id: int = connected[player_index]
-        joystick = Vector2(
-            Input.get_joy_axis(device_id, JOY_AXIS_LEFT_X),
-            Input.get_joy_axis(device_id, JOY_AXIS_LEFT_Y)
-        )
-    return input_router.resolve_direction(keyboard, joystick, input_router.touch_vectors[player_index])
+    return input_router.player_direction(player_index)
 
 func _ability_just_pressed(player_index: int) -> bool:
     var pressed: bool = bool(ability_taps[player_index])
