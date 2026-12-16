@@ -905,15 +905,23 @@ func _check_match_end() -> void:
         return
     if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
         return
-    if mode == Mode.METEOR or mode == Mode.BUMPER_RING:
+    if mode == Mode.BUMPER_RING:
+        var survivors := _alive_indices()
+        if survivors.size() <= 1:
+            if survivors.is_empty():
+                _finish_match("The ring is empty — draw!")
+            else:
+                _finish_match("%s wins the ring!" % players[survivors[0]].name)
+            return
         if match_time <= 0.0:
-            if mode == Mode.BUMPER_RING:
-                var survivors := _alive_indices()
-                if survivors.size() > 0:
-                    _finish_match("%s wins the ring!" % players[survivors[0]].name)
-                else:
-                    _finish_match("The ring is empty — draw!")
-                return
+            var winner := survivors[0]
+            for player_index in survivors:
+                if players[player_index].pos.distance_to(Vector2(640.0, 360.0)) < players[winner].pos.distance_to(Vector2(640.0, 360.0)):
+                    winner = player_index
+            _finish_match("%s holds the centre and wins!" % players[winner].name)
+        return
+    if mode == Mode.METEOR:
+        if match_time <= 0.0:
             var best_index := 0
             for i in range(1, players.size()):
                 if players[i].score > players[best_index].score:
