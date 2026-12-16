@@ -8,6 +8,7 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Crumbling Rooftop: tile-collapse survival.
 - Meteor Catch: 45-second star collection and hazard dodge.
 - Hot Potato Crown: timed tag-and-keep-away elimination.
+- Bumper Ring Push: a shrinking circular arena where players bump opponents beyond the boundary.
 - Mirror Tug: two-player head-to-head core-pushing duel.
 - Twin Switch Sprint: two-player sequential checkpoint race.
 - Party Cup: a three-round tournament rotating through all minigames, with cumulative placement points and a final champion.
