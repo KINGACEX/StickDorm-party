@@ -1390,7 +1390,7 @@ func _update_shockwave_stand_off(delta: float) -> void:
         if not shockwave_hit[attacker]:
             var distance: float = shockwave_origin[attacker].distance_to(players[target].pos)
             if absf(distance - shockwave_radius[attacker]) <= 34.0:
-                var push_direction: Vector2 = (players[target].pos - players[attacker].pos).normalized()
+                var push_direction: Vector2 = (players[target].pos - shockwave_origin[attacker]).normalized()
                 if push_direction == Vector2.ZERO:
                     push_direction = Vector2.RIGHT if attacker == 0 else Vector2.LEFT
                 players[target].vel += push_direction * 760.0
