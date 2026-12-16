@@ -157,9 +157,15 @@ func _build_ui() -> void:
 func _clear_panel() -> VBoxContainer:
     for child in menu_panel.get_children():
         child.queue_free()
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    menu_panel.add_child(scroll)
     var box := VBoxContainer.new()
-    box.add_theme_constant_override("separation", 12)
-    menu_panel.add_child(box)
+    box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    box.add_theme_constant_override("separation", 10)
+    scroll.add_child(box)
     return box
 
 func _show_menu() -> void:
