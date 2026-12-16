@@ -13,6 +13,7 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Ricochet Dodge: survive a 50-second round of bouncing discs; three hits eliminate a player.
 - Color Pad Freeze: reach the called colour pad every four seconds; three missed calls eliminate a player in a 48-second round.
 - Ghost Tag: one player starts as a ghost; runners flee, ghosts can tag by contact or use a short-range directional pulse, and converted players join the ghost team. Runners escape by surviving 65 seconds.
+- Laser Sweeper Hop: dodge a rotating laser beam and use a timed hop to avoid hits; three hits eliminate a player in a 60-second round.
 - Every minigame awards placement points: 1st = 3, 2nd = 2, 3rd = 1, 4th = 0. Tied players share the points for their tied position, and the next position is skipped.
 - Mirror Tug: two-player head-to-head core-pushing duel.
 - Twin Switch Sprint: two-player sequential checkpoint race.
