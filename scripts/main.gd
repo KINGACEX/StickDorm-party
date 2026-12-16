@@ -9,7 +9,7 @@ const COLOR_OPTIONS := [Color("#ff4d4d"), Color("#4da6ff"), Color("#4dff88"), Co
 const HAT_OPTIONS := ["None", "Beanie", "Crown", "Headphones", "Headband"]
 const SPAWNS := [Vector2(360, 300), Vector2(920, 300), Vector2(510, 470), Vector2(770, 470)]
 
-enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, MIRROR_TUG, TWIN_SWITCH }
+enum Mode { ROOFTOP, METEOR, CROWN, BUMPER_RING, RELAY_CRATE, RICOCHET_DODGE, MIRROR_TUG, TWIN_SWITCH }
 enum Screen { MENU, PLAYING, RESULTS }
 
 var screen := Screen.MENU
@@ -33,6 +33,7 @@ var tag_lock := 0.0
 var crown_pending := false
 var bumper_ring_radius := 245.0
 var relay_spawn_clock := 0.0
+var ricochet_spawn_clock := 0.8
 var relay_goal_positions := [Vector2(205, 155), Vector2(1075, 155), Vector2(205, 565), Vector2(1075, 565)]
 var banner := ""
 var banner_time := 0.0
@@ -114,6 +115,8 @@ func _process(delta: float) -> void:
                 _update_bumper_ring(delta)
             Mode.RELAY_CRATE:
                 _update_relay_crate(delta)
+            Mode.RICOCHET_DODGE:
+                _update_ricochet_dodge(delta)
             Mode.MIRROR_TUG:
                 _update_mirror_tug(delta)
             Mode.TWIN_SWITCH:
@@ -328,6 +331,7 @@ func _show_menu() -> void:
     _add_game_button(box, "HOT POTATO CROWN  ·  Keep-away", Mode.CROWN)
     _add_game_button(box, "BUMPER RING PUSH  ·  Knock rivals out", Mode.BUMPER_RING)
     _add_game_button(box, "RELAY CRATE RUSH  ·  Collect and deliver", Mode.RELAY_CRATE)
+    _add_game_button(box, "RICOCHET DODGE  ·  Survive the bouncing discs", Mode.RICOCHET_DODGE)
     if selected_players == 2:
         var duel_label := Label.new()
         duel_label.text = "HEAD-TO-HEAD DUELS"
@@ -493,6 +497,7 @@ func _start_game(game_mode: Mode) -> void:
     crown_fuse = 15.0
     bumper_ring_radius = 245.0
     relay_spawn_clock = 0.8
+    ricochet_spawn_clock = 0.8
     tag_lock = 0.0
     crown_pending = false
     elimination_order.clear()
@@ -520,6 +525,10 @@ func _start_game(game_mode: Mode) -> void:
             players[i].pos = relay_goal_positions[i] + Vector2(0.0, 78.0 if i < 2 else -78.0)
         _spawn_relay_crate()
         _spawn_relay_crate()
+    elif mode == Mode.RICOCHET_DODGE:
+        match_time = 50.0
+        for i in range(players.size()):
+            players[i].pos = SPAWNS[i]
     elif mode == Mode.MIRROR_TUG:
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
@@ -546,7 +555,9 @@ func _create_players() -> void:
             "ability_cd": 0.0,
             "dash": 0.0,
             "last_tile": -1,
-            "carrying": false
+            "carrying": false,
+            "hits": 0,
+            "hit_lock": 0.0
         })
 
 func _create_rooftop() -> void:
@@ -920,6 +931,79 @@ func _update_relay_crate(delta: float) -> void:
                     break
         objects[crate_index] = crate
 
+func _update_ricochet_dodge(delta: float) -> void:
+    match_time -= delta
+    ricochet_spawn_clock -= delta
+    if ricochet_spawn_clock <= 0.0 and objects.size() < 14:
+        ricochet_spawn_clock = rng.randf_range(0.72, 1.05)
+        var angle := rng.randf_range(0.0, TAU)
+        var speed := rng.randf_range(235.0, 335.0)
+        var edge := rng.randi_range(0, 3)
+        var spawn_pos := Vector2.ZERO
+        match edge:
+            0:
+                spawn_pos = Vector2(ARENA.position.x + 24.0, rng.randf_range(ARENA.position.y + 30.0, ARENA.end.y - 30.0))
+                angle = rng.randf_range(-0.95, 0.95)
+            1:
+                spawn_pos = Vector2(ARENA.end.x - 24.0, rng.randf_range(ARENA.position.y + 30.0, ARENA.end.y - 30.0))
+                angle = PI + rng.randf_range(-0.95, 0.95)
+            2:
+                spawn_pos = Vector2(rng.randf_range(ARENA.position.x + 30.0, ARENA.end.x - 30.0), ARENA.position.y + 24.0)
+                angle = PI * 0.5 + rng.randf_range(-0.95, 0.95)
+            _:
+                spawn_pos = Vector2(rng.randf_range(ARENA.position.x + 30.0, ARENA.end.x - 30.0), ARENA.end.y - 24.0)
+                angle = -PI * 0.5 + rng.randf_range(-0.95, 0.95)
+        objects.append({
+            "type": "ricochet_disc",
+            "pos": spawn_pos,
+            "vel": Vector2(cos(angle), sin(angle)) * speed,
+            "radius": 14.0,
+            "life": 9.0
+        })
+
+    for disc_index in range(objects.size() - 1, -1, -1):
+        var disc: Dictionary = objects[disc_index]
+        disc.pos += disc.vel * delta
+        disc.life = float(disc.life) - delta
+        if disc.pos.x <= ARENA.position.x + 15.0 or disc.pos.x >= ARENA.end.x - 15.0:
+            disc.vel.x = -disc.vel.x
+            disc.pos.x = clampf(disc.pos.x, ARENA.position.x + 15.0, ARENA.end.x - 15.0)
+        if disc.pos.y <= ARENA.position.y + 15.0 or disc.pos.y >= ARENA.end.y - 15.0:
+            disc.vel.y = -disc.vel.y
+            disc.pos.y = clampf(disc.pos.y, ARENA.position.y + 15.0, ARENA.end.y - 15.0)
+
+        var consumed := false
+        for player_index in range(players.size()):
+            var p: Dictionary = players[player_index]
+            if not p.alive or float(p.hit_lock) > 0.0:
+                continue
+            if p.pos.distance_to(disc.pos) <= PLAYER_RADIUS + float(disc.radius):
+                p.hits = int(p.hits) + 1
+                p.hit_lock = 0.85
+                p.stun = 0.42
+                p.vel += (p.pos - disc.pos).normalized() * 125.0
+                if int(p.hits) >= 3:
+                    p.alive = false
+                    if not elimination_order.has(player_index):
+                        elimination_order.append(player_index)
+                    banner = "P%d OUT — THREE HITS!" % (player_index + 1)
+                else:
+                    banner = "P%d HIT — %d/3" % [player_index + 1, p.hits]
+                banner_time = 0.8
+                players[player_index] = p
+                _trigger_haptic(28)
+                consumed = true
+                break
+        if consumed or float(disc.life) <= 0.0:
+            objects.remove_at(disc_index)
+        else:
+            objects[disc_index] = disc
+
+    for i in range(players.size()):
+        var p: Dictionary = players[i]
+        p.hit_lock = maxf(0.0, float(p.hit_lock) - delta)
+        players[i] = p
+
 func _update_mirror_tug(delta: float) -> void:
     # Players push the shared core by running into it; damping keeps the contest readable.
     for i in range(players.size()):
@@ -964,6 +1048,17 @@ func _check_match_end() -> void:
     if screen != Screen.PLAYING:
         return
     if mode == Mode.MIRROR_TUG or mode == Mode.TWIN_SWITCH:
+        return
+    if mode == Mode.RICOCHET_DODGE:
+        var survivors := _alive_indices()
+        if survivors.size() <= 1:
+            _finish_match("%s wins Ricochet Dodge!" % players[survivors[0]].name if survivors.size() == 1 else "Everyone was hit — draw!")
+        elif match_time <= 0.0:
+            var winner: int = survivors[0]
+            for player_index in survivors:
+                if int(players[player_index].hits) < int(players[winner].hits):
+                    winner = player_index
+            _finish_match("%s wins with %d hits survived!" % [players[winner].name, 3 - int(players[winner].hits)])
         return
     if mode == Mode.RELAY_CRATE:
         if match_time <= 0.0:
@@ -1059,6 +1154,8 @@ func _finish_match(message: String) -> void:
             points_label.text = "%d STARS" % int(p.score)
         elif mode == Mode.RELAY_CRATE:
             points_label.text = "%d DELIVERIES" % int(p.score)
+        elif mode == Mode.RICOCHET_DODGE:
+            points_label.text = "%d/3 HITS" % int(p.hits)
         else:
             points_label.text = "WINNER" if place == 0 else ("SURVIVED" if p.alive else "ELIMINATED")
         points_label.custom_minimum_size = Vector2(150, 36)
@@ -1101,6 +1198,14 @@ func _get_results_ranking() -> Array[int]:
             if int(cup_points[a]) == int(cup_points[b]):
                 return a < b
             return int(cup_points[a]) > int(cup_points[b])
+        )
+    elif mode == Mode.RICOCHET_DODGE:
+        ranking.sort_custom(func(a: int, b: int) -> bool:
+            if players[a].alive != players[b].alive:
+                return players[a].alive
+            if int(players[a].hits) == int(players[b].hits):
+                return a < b
+            return int(players[a].hits) < int(players[b].hits)
         )
     elif mode == Mode.METEOR or mode == Mode.RELAY_CRATE:
         ranking.sort_custom(func(a: int, b: int) -> bool:
@@ -1205,7 +1310,7 @@ func _advance_cup() -> void:
     box.add_child(back)
 
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "MIRROR TUG", "TWIN SWITCH SPRINT"]
+    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "MIRROR TUG", "TWIN SWITCH SPRINT"]
     hud.text = game_names[mode]
     var player_lines: Array[String] = []
     for i in range(players.size()):
@@ -1219,6 +1324,11 @@ func _update_hud() -> void:
         sub_hud.text = "Ring radius %d  |  Time %02d  |  Stay inside!" % [roundi(bumper_ring_radius), ceili(maxf(0.0, match_time))]
     elif mode == Mode.RELAY_CRATE:
         sub_hud.text = "Deliveries: " + "  |  ".join(player_lines) + "  |  Time %02d" % ceili(maxf(0.0, match_time))
+    elif mode == Mode.RICOCHET_DODGE:
+        var hit_lines: Array[String] = []
+        for i in range(players.size()):
+            hit_lines.append("P%d %d/3 hits" % [i + 1, players[i].hits])
+        sub_hud.text = "Dodge the bouncing discs  |  " + "   ".join(hit_lines) + "  |  %02d s" % ceili(maxf(0.0, match_time))
     elif mode == Mode.MIRROR_TUG:
         sub_hud.text = "Push the core to either goal line."
     elif mode == Mode.TWIN_SWITCH:
@@ -1257,6 +1367,11 @@ func _draw() -> void:
     elif mode == Mode.BUMPER_RING:
         draw_arc(Vector2(640.0, 360.0), bumper_ring_radius, 0.0, TAU, 96, Color("#ffe08a"), 7.0)
         draw_circle(Vector2(640.0, 360.0), 5.0, Color("#ffe08a"))
+    elif mode == Mode.RICOCHET_DODGE:
+        for disc in objects:
+            draw_circle(disc.pos, 18.0, Color("#e96b7b"))
+            draw_circle(disc.pos, 10.0, Color("#ffe0a3"))
+            draw_arc(disc.pos, 18.0, 0.0, TAU, 24, Color.WHITE, 2.0)
     elif mode == Mode.RELAY_CRATE:
         for i in range(players.size()):
             var goal: Vector2 = relay_goal_positions[i]
@@ -1345,6 +1460,9 @@ func _draw() -> void:
         if mode == Mode.RELAY_CRATE and bool(p.carrying):
             draw_rect(Rect2(pos + Vector2(-11, -48), Vector2(22, 20)), Color("#b9824a"), true)
             draw_rect(Rect2(pos + Vector2(-11, -48), Vector2(22, 20)), Color("#f2d0a0"), false, 2.0)
+        if mode == Mode.RICOCHET_DODGE:
+            for hit_index in range(3):
+                draw_circle(pos + Vector2(-12.0 + hit_index * 12.0, -38.0), 4.0, Color("#ff687b") if hit_index < int(p.hits) else Color(0.7, 0.8, 0.95, 0.35))
 
     if banner_time > 0.0:
         draw_rect(Rect2(390, 82, 500, 58), Color(0.04, 0.06, 0.12, 0.86), true)
