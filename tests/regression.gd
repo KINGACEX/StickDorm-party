@@ -10,6 +10,7 @@ func _initialize() -> void:
 
 func _run() -> void:
     _test_input_resolution()
+    _test_touch_routing()
     _test_player_controller()
     if failures.is_empty():
         print("REGRESSION TESTS: PASS")
@@ -34,6 +35,42 @@ func _test_input_resolution() -> void:
     _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2(0.8, 0.8), Vector2.DOWN), Vector2(0.7071068, 0.7071068)), "Gamepad diagonals must remain normalized.")
     _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2.ZERO, Vector2(0.8, 0.8)), Vector2(0.7071068, 0.7071068)), "Touch diagonals must remain normalized.")
     _expect(_near_vector(router.resolve_direction(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO), Vector2.ZERO), "No input must resolve to zero.")
+
+
+func _test_touch_routing() -> void:
+    var router := InputRouter.new()
+    var sticks: Array[Vector2] = [Vector2(100, 100), Vector2(300, 100), Vector2(100, 300), Vector2(300, 300)]
+    var abilities: Array[Vector2] = [Vector2(220, 100), Vector2(420, 100), Vector2(220, 300), Vector2(420, 300)]
+    var p1 := InputEventScreenTouch.new()
+    p1.index = 11
+    p1.position = Vector2(100, 100)
+    p1.pressed = true
+    _expect(router.handle_touch_event(p1, 2, sticks, abilities) == -1, "Joystick touch must not trigger an ability.")
+    var p2 := InputEventScreenTouch.new()
+    p2.index = 22
+    p2.position = Vector2(300, 100)
+    p2.pressed = true
+    router.handle_touch_event(p2, 2, sticks, abilities)
+    var drag1 := InputEventScreenDrag.new()
+    drag1.index = 11
+    drag1.position = Vector2(182, 100)
+    router.handle_touch_event(drag1, 2, sticks, abilities)
+    var drag2 := InputEventScreenDrag.new()
+    drag2.index = 22
+    drag2.position = Vector2(300, 18)
+    router.handle_touch_event(drag2, 2, sticks, abilities)
+    _expect(_near_vector(router.touch_vectors[0], Vector2.RIGHT), "First touch pointer must stay assigned to player one.")
+    _expect(_near_vector(router.touch_vectors[1], Vector2.UP), "Second touch pointer must stay assigned to player two.")
+    var ability := InputEventScreenTouch.new()
+    ability.index = 33
+    ability.position = abilities[1]
+    ability.pressed = true
+    _expect(router.handle_touch_event(ability, 2, sticks, abilities) == 1, "Ability touch must route to the matching player.")
+    p1.pressed = false
+    router.handle_touch_event(p1, 2, sticks, abilities)
+    _expect(router.touch_pointer_ids[0] == -1 and router.touch_pointer_ids[1] == 22, "Releasing one finger must not release another player's control.")
+    router.reset_touch()
+    _expect(router.touch_pointer_ids == [-1, -1, -1, -1] and router.touch_vectors[0] == Vector2.ZERO, "Touch reset must clear all pointers and vectors.")
 
 func _test_player_controller() -> void:
     var controller := PlayerController.new()
