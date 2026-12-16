@@ -9,7 +9,7 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Meteor Catch: 45-second star collection and hazard dodge.
 - Hot Potato Crown: timed tag-and-keep-away elimination.
 - Shared-screen playfield, basic HUD, and results panel.
-- Four keyboard layouts for local testing.
+- Four keyboard layouts plus four independent touch joystick/action zones.
 
 ## Run locally
 1. Install Godot 4.3 or newer.
@@ -28,7 +28,7 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 Escape returns to the menu. Enter returns from the results screen.
 
 ## Project status
-This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls, controller assignment, audio, character animations, tournament progression, save data, Android export presets, and physical-device QA remain to be implemented. The project has not yet been verified by running it in the Godot editor.
+This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller assignment, audio, character animations, tournament progression, save data, Android export presets, safe-area adaptation, and physical-device QA remain to be implemented. The project has not yet been verified by running it in the Godot editor.
 
 ## Original-IP boundary
 The project uses original character concepts and code. It does not include Stickman Party proprietary assets, source code, branding, or extracted content.
