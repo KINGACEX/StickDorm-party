@@ -9,14 +9,17 @@
 
 ## Stage 2 — Reusable architecture
 - Split player controller, input router, lobby, game manager, and minigame rules into independent scripts/scenes.
-- [x] Add pause menu, resume, restart, rematch, and return-to-menu actions.\n- [ ] Add tournament progression and further state-transition regression tests.
+- [x] Add pause menu, resume, restart, rematch, and return-to-menu actions.
+- [x] Add three-round Party Cup progression and cumulative placement scoring.
+- [ ] Add further state-transition regression tests.
 - Add consistent collision layers and knockback rules.
 - Add original sprite art and animation states.
 
 ## Stage 3 — Android input
 - [x] Implement initial multi-touch pointer-ID ownership for each player control zone.
 - [ ] Validate pointer tracking on physical Android devices and adapt zones to safe areas.
-- [x] Add initial gamepad discovery, connection-order player assignment, left-stick movement, X ability, and Start pause.\n- [ ] Add controller hot-plug reassignment and per-player remapping.
+- [x] Add initial gamepad discovery, connection-order player assignment, left-stick movement, X ability, and Start pause.
+- [ ] Add controller hot-plug reassignment and per-player remapping.
 - Add safe-area layout and aspect-ratio adaptation.
 - Test simultaneous touch limits on target phones and gracefully cap player slots where needed.
 
