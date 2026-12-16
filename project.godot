@@ -14,7 +14,20 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/handheld/orientation=0
 
-[autoload]\n\nAndroidPlatform="*res://autoloads/android_platform_helper.gd"\n\n[application]\nrun/max_fps=60\n\n[input_devices]\npointing/emulate_mouse_from_touch=false\n\n[display]\nwindow/stretch/aspect="expand"\n\n[rendering]
+[autoload]
+
+AndroidPlatform="*res://autoloads/android_platform_helper.gd"
+
+[application]
+run/max_fps=60
+
+[input_devices]
+pointing/emulate_mouse_from_touch=false
+
+[display]
+window/stretch/aspect="expand"
+
+[rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.055, 0.075, 0.12, 1)
