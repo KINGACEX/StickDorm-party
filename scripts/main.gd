@@ -61,6 +61,8 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func _input(event: InputEvent) -> void:
+    if screen != Screen.PLAYING:
+        return
     if event is InputEventScreenTouch:
         if event.pressed:
             for i in range(TOUCH_ABILITIES.size()):
@@ -181,7 +183,7 @@ func _show_menu() -> void:
     box.add_child(roster)
 
     var controls := Label.new()
-    controls.text = "P1 WASD + V   P2 Arrows + Enter\nP3 IJKL + U   P4 TFGH + R"
+    controls.text = "P1 WASD + V   P2 Arrows + Right Ctrl\nP3 IJKL + U   P4 TFGH + R"
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     controls.add_theme_font_size_override("font_size", 13)
     box.add_child(controls)
@@ -213,6 +215,9 @@ func _start_game(game_mode: Mode) -> void:
     crown_fuse = 15.0
     tag_lock = 0.0
     crown_pending = false
+    ability_taps = [false, false, false, false]
+    touch_vectors = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+    touch_pointer_ids = [-1, -1, -1, -1]
     banner = "GET READY!"
     banner_time = 1.2
     result_text = ""
