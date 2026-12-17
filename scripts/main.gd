@@ -144,9 +144,10 @@ func _calculate_world_transform(viewport_size: Vector2) -> Dictionary:
     }
 
 func _update_world_transform() -> void:
-    var transform_data := _calculate_world_transform(get_viewport_rect().size)
-    world_scale = float(transform_data.scale)
-    world_offset = transform_data.offset
+    var transform_data: Dictionary = _calculate_world_transform(get_viewport_rect().size)
+    world_scale = float(transform_data["scale"])
+    var calculated_offset: Vector2 = transform_data["offset"]
+    world_offset = calculated_offset
 
 func _screen_to_world(screen_position: Vector2) -> Vector2:
     return (screen_position - world_offset) / maxf(world_scale, 0.001)
