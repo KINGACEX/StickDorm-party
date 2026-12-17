@@ -91,10 +91,28 @@ var hud: Label
 var sub_hud: Label
 var exit_dialog: ConfirmationDialog
 var creator_splash: ColorRect
+var settings_return_to_pause := false
+var settings_config := ConfigFile.new()
+var settings_values := {
+    "master_volume": 1.0,
+    "music_volume": 0.8,
+    "sfx_volume": 1.0,
+    "muted": false,
+    "fps_limit": 60,
+    "graphics_quality": 1,
+    "vsync": false,
+    "haptics": true,
+    "touch_sensitivity": 1.0
+}
+var graphics_star_count := 28
+const SETTINGS_PATH := "user://stickdorm_settings.cfg"
 var splash_progress: ProgressBar
 
 func _ready() -> void:
     rng.randomize()
+    _load_settings()
+    _setup_audio_buses()
+    _apply_all_settings()
     _load_cosmetics()
     _build_ui()
     _show_menu()
@@ -468,6 +486,14 @@ func _show_menu() -> void:
     controls.text = "P1 WASD + V   P2 Arrows + Right Ctrl\nP3 IJKL + U   P4 TFGH + R"
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     controls.add_theme_font_size_override("font_size", 13)
+
+    var settings_button := Button.new()
+    settings_button.text = "⚙  SETTINGS"
+    settings_button.custom_minimum_size = Vector2(0, 48)
+    settings_button.add_theme_font_size_override("font_size", 18)
+    settings_button.add_theme_color_override("font_color", Color("#9beaff"))
+    settings_button.pressed.connect(_show_settings.bind(false))
+    box.add_child(settings_button)
     box.add_child(controls)
 
 func _add_game_button(parent: VBoxContainer, text_value: String, game_mode: Mode) -> void:
@@ -524,6 +550,171 @@ func _save_cosmetics() -> void:
         config.set_value("players", "hat_%d" % i, player_hat_indices[i])
     config.save("user://stickdorm_cosmetics.cfg")
 
+
+func _load_settings() -> void:
+    settings_config.load(SETTINGS_PATH)
+    for key in settings_values.keys():
+        settings_values[key] = settings_config.get_value("settings", key, settings_values[key])
+
+func _save_settings() -> void:
+    for key in settings_values.keys():
+        settings_config.set_value("settings", key, settings_values[key])
+    settings_config.save(SETTINGS_PATH)
+
+func _setup_audio_buses() -> void:
+    for bus_name in ["Music", "SFX"]:
+        if AudioServer.get_bus_index(bus_name) == -1:
+            AudioServer.add_bus()
+            var bus_index := AudioServer.bus_count - 1
+            AudioServer.set_bus_name(bus_index, bus_name)
+            AudioServer.set_bus_send(bus_index, "Master")
+
+func _apply_all_settings() -> void:
+    var master_index := AudioServer.get_bus_index("Master")
+    var music_index := AudioServer.get_bus_index("Music")
+    var sfx_index := AudioServer.get_bus_index("SFX")
+    if master_index >= 0:
+        AudioServer.set_bus_mute(master_index, bool(settings_values.muted))
+        AudioServer.set_bus_volume_db(master_index, linear_to_db(maxf(0.001, float(settings_values.master_volume))))
+    if music_index >= 0:
+        AudioServer.set_bus_volume_db(music_index, linear_to_db(maxf(0.001, float(settings_values.music_volume))))
+    if sfx_index >= 0:
+        AudioServer.set_bus_volume_db(sfx_index, linear_to_db(maxf(0.001, float(settings_values.sfx_volume))))
+    var fps_choice := int(settings_values.fps_limit)
+    Engine.max_fps = fps_choice
+    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(settings_values.vsync) else DisplayServer.VSYNC_DISABLED)
+    graphics_star_count = [12, 28, 48][clampi(int(settings_values.graphics_quality), 0, 2)]
+    input_router.touch_sensitivity = clampf(float(settings_values.touch_sensitivity), 0.5, 1.5)
+    _save_settings()
+    queue_redraw()
+
+func _show_settings(from_pause: bool = false) -> void:
+    settings_return_to_pause = from_pause
+    menu_panel.visible = true
+    pause_panel.visible = false
+    var box := _clear_panel()
+    var title := Label.new()
+    title.text = "✦  COSMIC SETTINGS  ✦"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 30)
+    title.add_theme_color_override("font_color", Color("#9beaff"))
+    title.add_theme_constant_override("outline_size", 2)
+    title.add_theme_color_override("font_outline_color", Color("#7045c4"))
+    box.add_child(title)
+    box.add_child(_make_creator_credit(15))
+
+    _add_settings_slider(box, "MASTER VOLUME", "master_volume", "Overall game volume")
+    _add_settings_slider(box, "MUSIC VOLUME", "music_volume", "Background music level")
+    _add_settings_slider(box, "SFX VOLUME", "sfx_volume", "Gameplay sound effects level")
+
+    var mute := CheckBox.new()
+    mute.text = "MUTE ALL GAME AUDIO"
+    mute.button_pressed = bool(settings_values.muted)
+    mute.toggled.connect(func(value: bool) -> void:
+        settings_values.muted = value
+        _apply_all_settings()
+    )
+    box.add_child(mute)
+
+    _add_settings_option(box, "FRAME RATE LIMIT", ["30 FPS", "60 FPS", "Uncapped"], [30, 60, 0], "fps_limit")
+    _add_settings_option(box, "GRAPHICS QUALITY", ["Low", "Standard", "High"], [0, 1, 2], "graphics_quality")
+
+    var vsync := CheckBox.new()
+    vsync.text = "VERTICAL SYNC (DESKTOP)"
+    vsync.button_pressed = bool(settings_values.vsync)
+    vsync.toggled.connect(func(value: bool) -> void:
+        settings_values.vsync = value
+        _apply_all_settings()
+    )
+    box.add_child(vsync)
+
+    var haptics := CheckBox.new()
+    haptics.text = "VIBRATION FEEDBACK"
+    haptics.button_pressed = bool(settings_values.haptics)
+    haptics.toggled.connect(func(value: bool) -> void:
+        settings_values.haptics = value
+        _save_settings()
+    )
+    box.add_child(haptics)
+
+    _add_settings_slider(box, "TOUCH SENSITIVITY", "touch_sensitivity", "Adjust virtual joystick response", 0.5, 1.5)
+
+    var reset := Button.new()
+    reset.text = "RESET TO DEFAULTS"
+    reset.custom_minimum_size = Vector2(0, 42)
+    reset.pressed.connect(_reset_settings)
+    box.add_child(reset)
+
+    var back := Button.new()
+    back.text = "BACK"
+    back.custom_minimum_size = Vector2(0, 46)
+    back.pressed.connect(_close_settings)
+    box.add_child(back)
+
+func _add_settings_slider(parent: VBoxContainer, title_text: String, setting_key: String, help_text: String, minimum: float = 0.0, maximum: float = 1.0) -> void:
+    var heading := Label.new()
+    heading.text = "%s  ·  %d%%" % [title_text, roundi(float(settings_values[setting_key]) * 100.0)]
+    heading.add_theme_color_override("font_color", Color("#ffe08a"))
+    parent.add_child(heading)
+    var slider := HSlider.new()
+    slider.min_value = minimum
+    slider.max_value = maximum
+    slider.step = 0.01
+    slider.value = float(settings_values[setting_key])
+    slider.custom_minimum_size = Vector2(0, 24)
+    slider.value_changed.connect(func(value: float) -> void:
+        settings_values[setting_key] = value
+        heading.text = "%s  ·  %d%%" % [title_text, roundi(value * 100.0)]
+        _apply_all_settings()
+    )
+    parent.add_child(slider)
+    var help := Label.new()
+    help.text = help_text
+    help.add_theme_font_size_override("font_size", 12)
+    help.add_theme_color_override("font_color", Color("#c2cde3"))
+    parent.add_child(help)
+
+func _add_settings_option(parent: VBoxContainer, title_text: String, labels: Array, values: Array, setting_key: String) -> void:
+    var row := HBoxContainer.new()
+    var label := Label.new()
+    label.text = title_text
+    label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_child(label)
+    var selector := OptionButton.new()
+    for item in labels:
+        selector.add_item(str(item))
+    var selected_index := values.find(settings_values[setting_key])
+    selector.select(maxi(0, selected_index))
+    selector.item_selected.connect(func(index: int) -> void:
+        settings_values[setting_key] = values[index]
+        _apply_all_settings()
+    )
+    row.add_child(selector)
+    parent.add_child(row)
+
+func _reset_settings() -> void:
+    settings_values = {
+        "master_volume": 1.0,
+        "music_volume": 0.8,
+        "sfx_volume": 1.0,
+        "muted": false,
+        "fps_limit": 60,
+        "graphics_quality": 1,
+        "vsync": false,
+        "haptics": true,
+        "touch_sensitivity": 1.0
+    }
+    _apply_all_settings()
+    _show_settings(settings_return_to_pause)
+
+func _close_settings() -> void:
+    if settings_return_to_pause:
+        menu_panel.visible = false
+        pause_panel.visible = true
+        _populate_pause_panel()
+    else:
+        _show_menu()
+
 func _reload_to_menu() -> void:
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_method("set_keep_screen_on"):
@@ -546,6 +737,9 @@ func _show_pause() -> void:
         platform.set_keep_screen_on(false)
     get_tree().paused = true
     pause_panel.visible = true
+    _populate_pause_panel()
+
+func _populate_pause_panel() -> void:
     var box := VBoxContainer.new()
     box.add_theme_constant_override("separation", 14)
     for child in pause_panel.get_children():
@@ -559,17 +753,22 @@ func _show_pause() -> void:
     box.add_child(title)
     var resume := Button.new()
     resume.text = "RESUME"
-    resume.custom_minimum_size = Vector2(0, 48)
+    resume.custom_minimum_size = Vector2(0, 44)
     resume.pressed.connect(_resume_game)
     box.add_child(resume)
+    var settings := Button.new()
+    settings.text = "⚙  SETTINGS"
+    settings.custom_minimum_size = Vector2(0, 44)
+    settings.pressed.connect(_show_settings.bind(true))
+    box.add_child(settings)
     var restart := Button.new()
     restart.text = "RESTART ROUND"
-    restart.custom_minimum_size = Vector2(0, 48)
+    restart.custom_minimum_size = Vector2(0, 44)
     restart.pressed.connect(_restart_game)
     box.add_child(restart)
     var back := Button.new()
     back.text = "BACK TO MENU"
-    back.custom_minimum_size = Vector2(0, 48)
+    back.custom_minimum_size = Vector2(0, 44)
     back.pressed.connect(_reload_to_menu)
     box.add_child(back)
 
@@ -1905,6 +2104,8 @@ func _award_match_points() -> void:
         place = end_place
 
 func _trigger_haptic(duration_ms: int = 35) -> void:
+    if not bool(settings_values.get("haptics", true)):
+        return
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_method("vibrate_impact"):
         platform.vibrate_impact(duration_ms)
@@ -2005,7 +2206,7 @@ func _update_hud() -> void:
 
 func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color("#10182b"))
-    for i in range(28):
+    for i in range(graphics_star_count):
         var star_pos := Vector2(float((i * 173) % 1280), float((i * 97) % 720))
         draw_circle(star_pos, 2.0 + float(i % 3), Color(0.35, 0.48, 0.72, 0.18))
     if screen == Screen.MENU:
