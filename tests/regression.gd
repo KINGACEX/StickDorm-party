@@ -4,6 +4,7 @@ const InputRouter = preload("res://scripts/input_router.gd")
 const PlayerController = preload("res://scripts/player_controller.gd")
 const Main = preload("res://scripts/main.gd")
 const CharacterData = preload("res://scripts/character_data.gd")
+const ColorCircuit = preload("res://scripts/color_circuit.gd")
 
 var failures: Array[String] = []
 
@@ -24,6 +25,7 @@ func _run() -> void:
     _test_mode_result_regressions()
     _test_additional_mode_edge_cases()
     _test_character_data()
+    _test_color_circuit_rules()
     await _test_all_mode_launches()
     if failures.is_empty():
         print("REGRESSION TESTS: PASS")
@@ -285,6 +287,29 @@ func _test_additional_mode_edge_cases() -> void:
     _expect(main.crown_holder == 1, "Hot Potato Crown must still transfer when two players overlap exactly.")
     main.free()
 
+func _test_color_circuit_rules() -> void:
+    var deck := ColorCircuit.build_deck_data()
+    _expect(deck.size() == 116, "Color Circuit must build the complete 116-card original deck.")
+    var zero_count := 0
+    var wild_count := 0
+    var swap_count := 0
+    for card in deck:
+        if card.kind == "number" and int(card.value) == 0:
+            zero_count += 1
+        elif card.kind == "wild" or card.kind == "wild4":
+            wild_count += 1
+        elif card.kind == "swap":
+            swap_count += 1
+    _expect(zero_count == 4, "Color Circuit must include one zero card in each colour.")
+    _expect(wild_count == 8, "Color Circuit must include four wilds and four wild-four cards.")
+    _expect(swap_count == 8, "Color Circuit must include two original swap cards per colour.")
+    var top := {"color": 1, "kind": "number", "value": 5}
+    _expect(ColorCircuit.can_play_card({"color": 1, "kind": "number", "value": 2}, top, 1), "A matching colour must be playable.")
+    _expect(ColorCircuit.can_play_card({"color": 3, "kind": "number", "value": 5}, top, 1), "A matching number must be playable.")
+    _expect(not ColorCircuit.can_play_card({"color": 2, "kind": "number", "value": 8}, top, 1), "An unrelated number and colour must be rejected.")
+    _expect(ColorCircuit.can_play_card({"color": -1, "kind": "wild", "value": -1}, top, 1), "A wild card must always be playable.")
+    _expect(ColorCircuit.can_play_card({"color": 2, "kind": "skip", "value": -1}, {"color": 1, "kind": "skip", "value": -1}, 1), "Matching action types must be playable.")
+    
 func _test_character_data() -> void:
     var roster: Array = CharacterData.ROSTER
     _expect(roster.size() == 4, "The original four-character roster must remain intact.")
