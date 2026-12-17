@@ -25,6 +25,7 @@ var selected_character_indices := [0, 1, 2, 3]
 var character_selectors: Array[OptionButton] = []
 var color_selectors: Array[OptionButton] = []
 var hat_selectors: Array[OptionButton] = []
+var character_previews: Array[Control] = []
 var player_color_indices: Array[int] = [0, 1, 2, 3]
 var player_hat_indices: Array[int] = [1, 2, 3, 4]
 var players: Array[Dictionary] = []
@@ -466,6 +467,7 @@ func _show_menu() -> void:
     right.add_child(character_label)
 
     character_selectors.clear()
+    character_previews.clear()
     color_selectors.clear()
     hat_selectors.clear()
     var character_row := HBoxContainer.new()
@@ -485,8 +487,10 @@ func _show_menu() -> void:
         player_tag.add_theme_color_override("font_color", PLAYER_COLORS[player_index])
         slot_box.add_child(player_tag)
         var character_preview := _make_stickman_visual("celebrate", Vector2(118.0, 68.0), _player_color(player_index))
+        character_preview.set("character_variant", selected_character_indices[player_index])
         character_preview.tooltip_text = "Player %d character preview" % (player_index + 1)
         slot_box.add_child(character_preview)
+        character_previews.append(character_preview)
         var selector := OptionButton.new()
         selector.custom_minimum_size = Vector2(118, 34)
         selector.tooltip_text = "Character for Player %d" % (player_index + 1)
@@ -624,6 +628,8 @@ func _select_player_count(count: int) -> void:
 
 func _select_character(character_index: int, player_index: int) -> void:
     selected_character_indices[player_index] = character_index
+    if player_index < character_previews.size():
+        character_previews[player_index].set("character_variant", character_index)
 
 func _select_player_color(requested_index: int, player_index: int) -> void:
     var candidate := requested_index
@@ -639,6 +645,8 @@ func _select_player_color(requested_index: int, player_index: int) -> void:
     player_color_indices[player_index] = candidate
     if player_index < color_selectors.size():
         color_selectors[player_index].select(candidate)
+    if player_index < character_previews.size():
+        character_previews[player_index].set("accent_color", _player_color(player_index))
     _save_cosmetics()
 
 func _select_player_hat(hat_index: int, player_index: int) -> void:
