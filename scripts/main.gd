@@ -1165,9 +1165,11 @@ func _start_game(game_mode: Mode) -> void:
         shockwave_time = [0.0, 0.0]
         shockwave_hit = [false, false]
     elif mode == Mode.MIRROR_TUG:
+        match_time = 75.0
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
     elif mode == Mode.TWIN_SWITCH:
+        match_time = 75.0
         duel_switch_progress = [0, 0]
         duel_switch_points = [0, 0]
     _update_hud()
@@ -1986,7 +1988,27 @@ func _score_volley_point(player_index: int) -> void:
         players[i].pos.y = 360.0
         players[i].vel = Vector2.ZERO
 
+func _mirror_tug_timeout_winner() -> int:
+    var offset := duel_orb_pos.x - 640.0
+    if absf(offset) <= 10.0:
+        return -1
+    return 1 if offset < 0.0 else 0
+
+func _twin_switch_timeout_winner() -> int:
+    if duel_switch_points[0] > duel_switch_points[1]:
+        return 0
+    if duel_switch_points[1] > duel_switch_points[0]:
+        return 1
+    var distances: Array[float] = []
+    for i in range(2):
+        var target_index: int = duel_switch_progress[i] % DUEL_SWITCH_ROUTES[i].size()
+        distances.append(players[i].pos.distance_to(DUEL_SWITCH_ROUTES[i][target_index]))
+    if is_equal_approx(distances[0], distances[1]):
+        return -1
+    return 0 if distances[0] < distances[1] else 1
+
 func _update_mirror_tug(delta: float) -> void:
+    match_time -= delta
     # Players push the shared core by running into it; damping keeps the contest readable.
     for i in range(players.size()):
         var p: Dictionary = players[i]
@@ -2003,8 +2025,12 @@ func _update_mirror_tug(delta: float) -> void:
         _finish_match("%s scores! P2 wins Mirror Tug." % players[1].name)
     elif duel_orb_pos.x >= ARENA.end.x - 18.0:
         _finish_match("%s scores! P1 wins Mirror Tug." % players[0].name)
+    elif match_time <= 0.0:
+        var timeout_winner := _mirror_tug_timeout_winner()
+        _finish_match("Mirror Tug ends in a draw!" if timeout_winner < 0 else "%s wins Mirror Tug on centre control!" % players[timeout_winner].name)
 
-func _update_twin_switch(_delta: float) -> void:
+func _update_twin_switch(delta: float) -> void:
+    match_time -= delta
     for i in range(2):
         var p: Dictionary = players[i]
         if not p.alive:
@@ -2018,6 +2044,9 @@ func _update_twin_switch(_delta: float) -> void:
             if duel_switch_points[i] >= 5:
                 _finish_match("%s wins Twin Switch Sprint!" % p.name)
                 return
+    if match_time <= 0.0:
+        var timeout_winner := _twin_switch_timeout_winner()
+        _finish_match("Twin Switch Sprint ends in a draw!" if timeout_winner < 0 else "%s wins Twin Switch Sprint on checkpoints!" % players[timeout_winner].name)
 
 func _alive_indices() -> Array[int]:
     var alive: Array[int] = []
@@ -2302,15 +2331,21 @@ func _get_results_ranking() -> Array[int]:
     elif mode == Mode.MIRROR_TUG:
         if result_text.contains("draw"):
             return ranking
-        var winner_index := 1 if result_text.contains("P2 wins") else 0
-        ranking.erase(winner_index)
-        ranking.push_front(winner_index)
+        var winner_index := _mirror_tug_timeout_winner()
+        if winner_index >= 0:
+            ranking.erase(winner_index)
+            ranking.push_front(winner_index)
     elif mode == Mode.TWIN_SWITCH:
-        ranking.sort_custom(func(a: int, b: int) -> bool:
-            if int(duel_switch_points[a]) == int(duel_switch_points[b]):
-                return a < b
-            return int(duel_switch_points[a]) > int(duel_switch_points[b])
-        )
+        if match_time <= 0.0:
+            var timeout_winner := _twin_switch_timeout_winner()
+            if timeout_winner >= 0:
+                ranking = [timeout_winner, 1 - timeout_winner]
+        else:
+            ranking.sort_custom(func(a: int, b: int) -> bool:
+                if int(duel_switch_points[a]) == int(duel_switch_points[b]):
+                    return a < b
+                return int(duel_switch_points[a]) > int(duel_switch_points[b])
+            )
     else:
         ranking.clear()
         var survivors := _alive_indices()
@@ -2347,7 +2382,11 @@ func _players_tied(a: int, b: int) -> bool:
         Mode.RICOCHET_DODGE:
             return players[a].alive == players[b].alive and int(players[a].hits) == int(players[b].hits)
         Mode.TWIN_SWITCH:
-            return int(duel_switch_points[a]) == int(duel_switch_points[b])
+            if int(duel_switch_points[a]) != int(duel_switch_points[b]):
+                return false
+            if match_time <= 0.0:
+                return _twin_switch_timeout_winner() < 0
+            return true
         Mode.WALL_BOUNCE_VOLLEY:
             return duel_volley_points[a] == duel_volley_points[b]
         Mode.SHOCKWAVE_STAND_OFF:
@@ -2472,9 +2511,9 @@ func _update_hud() -> void:
             hit_lines.append("P%d %d/3 hits" % [i + 1, players[i].hits])
         sub_hud.text = "Dodge the bouncing discs  |  " + "   ".join(hit_lines) + "  |  %02d s" % ceili(maxf(0.0, match_time))
     elif mode == Mode.MIRROR_TUG:
-        sub_hud.text = "Push the core to either goal line."
+        sub_hud.text = "PUSH THE CORE TO YOUR GOAL  ·  %02d s REMAINING" % ceili(maxf(0.0, match_time))
     elif mode == Mode.TWIN_SWITCH:
-        sub_hud.text = "P1: %d/5 switches  |  P2: %d/5 switches" % [duel_switch_points[0], duel_switch_points[1]]
+        sub_hud.text = "P1: %d/5 switches  |  P2: %d/5 switches  ·  %02d s" % [duel_switch_points[0], duel_switch_points[1], ceili(maxf(0.0, match_time))]
     else:
         sub_hud.text = "Last player on the rooftop wins  |  " + "     ".join(player_lines)
 

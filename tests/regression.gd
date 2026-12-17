@@ -285,6 +285,27 @@ func _test_additional_mode_edge_cases() -> void:
     main.players[1].pos = Vector2(500.0, 300.0)
     main._resolve_player_contacts()
     _expect(main.crown_holder == 1, "Hot Potato Crown must still transfer when two players overlap exactly.")
+
+    main.mode = 13
+    main.players = [{"alive": true, "pos": Vector2.ZERO}, {"alive": true, "pos": Vector2.ZERO}]
+    main.duel_orb_pos = Vector2(500.0, 360.0)
+    main.result_text = "P2 wins Mirror Tug on centre control!"
+    _expect(main._get_results_ranking() == [1, 0], "Mirror Tug timeout winner must receive first-place ranking points.")
+    main.result_text = "Mirror Tug ends in a draw!"
+    _expect(main._players_tied(0, 1), "A Mirror Tug timeout draw must award equal placement.")
+    
+    main.mode = 14
+    main.match_time = 0.0
+    main.duel_switch_points = [2, 2]
+    main.duel_switch_progress = [0, 0]
+    main.players = [
+        {"alive": true, "pos": Main.DUEL_SWITCH_ROUTES[0][0]},
+        {"alive": true, "pos": Main.DUEL_SWITCH_ROUTES[1][0]}
+    ]
+    _expect(main._twin_switch_timeout_winner() == -1 and main._players_tied(0, 1), "Twin Switch must draw when checkpoint progress and distance are equal.")
+    main.players[1].pos += Vector2(80.0, 0.0)
+    _expect(main._twin_switch_timeout_winner() == 0, "Twin Switch timeout must favour the player closer to the next checkpoint.")
+    _expect(main._get_results_ranking() == [0, 1] and not main._players_tied(0, 1), "Twin Switch distance tiebreaker must affect final placement.")
     main.free()
 
 func _test_color_circuit_rules() -> void:
