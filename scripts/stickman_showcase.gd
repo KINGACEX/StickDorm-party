@@ -4,6 +4,7 @@ extends Control
 
 @export_enum("run", "celebrate") var animation_style: String = "run"
 @export var accent_color: Color = Color("#5de4ff")
+@export_range(0, 3, 1) var character_variant: int = 0
 
 var _clock := 0.0
 const INK := Color("#f5f7ff")
@@ -117,6 +118,21 @@ func _head(point: Vector2, s: float) -> void:
     draw_circle(point + Vector2(-5.5, -1.0) * s, 1.8 * s, Color("#18233d"))
     draw_circle(point + Vector2(5.5, -1.0) * s, 1.8 * s, Color("#18233d"))
     draw_arc(point + Vector2(0.0, 2.0) * s, 5.0 * s, 0.25, PI - 0.25, 16, Color("#18233d"), 1.5 * s, true)
+    match character_variant:
+        0:
+            draw_line(point + Vector2(0, -16) * s, point + Vector2(2, -25) * s, accent_color, 3.0 * s, true)
+            draw_circle(point + Vector2(2, -26) * s, 3.0 * s, accent_color)
+        1:
+            draw_colored_polygon(PackedVector2Array([point + Vector2(-13, -12) * s, point + Vector2(-19, -24) * s, point + Vector2(-5, -17) * s]), accent_color)
+            draw_colored_polygon(PackedVector2Array([point + Vector2(3, -15) * s, point + Vector2(12, -27) * s, point + Vector2(13, -11) * s]), accent_color)
+        2:
+            draw_arc(point, 22.0 * s, PI + 0.15, TAU - 0.15, 24, accent_color, 2.5 * s, true)
+            draw_line(point + Vector2(-21, -8) * s, point + Vector2(-27, -15) * s, accent_color, 2.0 * s, true)
+            draw_line(point + Vector2(21, -8) * s, point + Vector2(27, -15) * s, accent_color, 2.0 * s, true)
+        3:
+            draw_arc(point + Vector2(0, -2) * s, 21.0 * s, PI + 0.25, TAU - 0.25, 24, Color("#fff0c9"), 4.0 * s, true)
+            draw_circle(point + Vector2(-13, -9) * s, 2.0 * s, Color("#fff0c9"))
+            draw_circle(point + Vector2(13, -9) * s, 2.0 * s, Color("#fff0c9"))
 
 func _shoe(point: Vector2, direction: Vector2, s: float) -> void:
     var end := point + Vector2(12.0 * direction.x, 2.0) * s
