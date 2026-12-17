@@ -110,13 +110,16 @@ func _test_main_control_compatibility() -> void:
 func _test_responsive_layout() -> void:
     var main := Main.new()
     var standard: Dictionary = main._calculate_world_transform(Vector2(1280.0, 720.0))
-    _expect(is_equal_approx(float(standard.scale), 1.0) and _near_vector(standard.offset, Vector2.ZERO), "The 16:9 reference viewport must retain the original world scale.")
+    var standard_offset: Vector2 = standard["offset"]
+    _expect(is_equal_approx(float(standard["scale"]), 1.0) and _near_vector(standard_offset, Vector2.ZERO), "The 16:9 reference viewport must retain the original world scale.")
     var wide: Dictionary = main._calculate_world_transform(Vector2(1600.0, 720.0))
-    _expect(is_equal_approx(float(wide.scale), 1.0) and _near_vector(wide.offset, Vector2(160.0, 0.0)), "Wide displays must centre the unchanged playfield without stretching it.")
+    var wide_offset: Vector2 = wide["offset"]
+    _expect(is_equal_approx(float(wide["scale"]), 1.0) and _near_vector(wide_offset, Vector2(160.0, 0.0)), "Wide displays must centre the unchanged playfield without stretching it.")
     var compact: Dictionary = main._calculate_world_transform(Vector2(960.0, 720.0))
-    _expect(is_equal_approx(float(compact.scale), 0.75) and _near_vector(compact.offset, Vector2(0.0, 90.0)), "Compact landscape displays must scale the playfield proportionally.")
-    main.world_scale = float(wide.scale)
-    main.world_offset = wide.offset
+    var compact_offset: Vector2 = compact["offset"]
+    _expect(is_equal_approx(float(compact["scale"]), 0.75) and _near_vector(compact_offset, Vector2(0.0, 90.0)), "Compact landscape displays must scale the playfield proportionally.")
+    main.world_scale = float(wide["scale"])
+    main.world_offset = wide_offset
     _expect(_near_vector(main._screen_to_world(Vector2(800.0, 360.0)), Vector2(640.0, 360.0)), "Touch coordinates must map back to the centre of the logical playfield.")
     main.free()
 
