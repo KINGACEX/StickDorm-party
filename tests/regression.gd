@@ -383,6 +383,85 @@ func _test_color_circuit_scene() -> void:
     game._reveal_turn()
     game._draw_action()
     _expect(game.hands[1].size() == hand_before + 2 and game.current_player == 2 and game.pending_draw == 0, "Draw Two must draw the correct amount and skip the penalized turn.")
+
+    game.hands = [
+        [{"color": 1, "kind": "reverse", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
+        [{"color": 2, "kind": "number", "value": 4}],
+        [{"color": 3, "kind": "number", "value": 6}]
+    ]
+    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    game.current_color = 1
+    game.current_player = 0
+    game.direction = 1
+    game.awaiting_ready = false
+    game._play_card(0)
+    _expect(game.direction == -1 and game.current_player == 2, "Reverse must change direction and send a three-player turn to the previous player.")
+
+    game.player_count = 2
+    game.hands = [
+        [{"color": 1, "kind": "reverse", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
+        [{"color": 2, "kind": "number", "value": 4}]
+    ]
+    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    game.current_color = 1
+    game.current_player = 0
+    game.direction = 1
+    game.awaiting_ready = false
+    game._play_card(0)
+    _expect(game.current_player == 0 and game.direction == -1 and game.awaiting_ready, "Reverse in a two-player game must act as a skip and give the same player another turn.")
+
+    game.player_count = 3
+    game.hands = [
+        [{"color": 1, "kind": "swap", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
+        [{"color": 2, "kind": "number", "value": 4}, {"color": 3, "kind": "number", "value": 8}],
+        [{"color": 3, "kind": "number", "value": 6}]
+    ]
+    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    game.current_color = 1
+    game.current_player = 0
+    game.direction = 1
+    game.awaiting_ready = false
+    var swap_total_before: int = game.hands[0].size() + game.hands[1].size() + game.hands[2].size()
+    game._play_card(0)
+    var swap_total_after: int = game.hands[0].size() + game.hands[1].size() + game.hands[2].size()
+    _expect(swap_total_before - 1 == swap_total_after and game.current_player == 1, "Swap must preserve the total remaining hand count and advance the turn.")
+
+    game.hands = [
+        [{"color": -1, "kind": "wild4", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
+        [{"color": 2, "kind": "number", "value": 4}],
+        [{"color": 3, "kind": "number", "value": 6}]
+    ]
+    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    game.current_color = 1
+    game.current_player = 0
+    game.awaiting_ready = false
+    game._play_card(0)
+    game._choose_color(2)
+    _expect(game.pending_draw == 4 and game.current_player == 1, "Wild Four must assign four cards to the next player.")
+    var wild4_hand_before: int = game.hands[1].size()
+    game._reveal_turn()
+    game._draw_action()
+    _expect(game.hands[1].size() == wild4_hand_before + 4 and game.current_player == 2, "Wild Four must draw four cards and skip the penalized turn.")
+
+    game.draw_pile.clear()
+    game.discard_pile = [
+        {"color": 0, "kind": "number", "value": 1},
+        {"color": 1, "kind": "number", "value": 2},
+        {"color": 2, "kind": "number", "value": 3}
+    ]
+    var recycled_top: Dictionary = game.discard_pile.back()
+    var recycled_card: Dictionary = game._draw_from_pile()
+    _expect(recycled_card.size() > 0 and game.discard_pile.size() == 1 and game.discard_pile.back() == recycled_top and game.draw_pile.size() == 1, "Empty draw piles must recycle old discards while preserving the top card.")
+
+    game.hands = [[{"color": 1, "kind": "number", "value": 5}], [{"color": 2, "kind": "number", "value": 4}]]
+    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    game.current_color = 1
+    game.player_count = 2
+    game.current_player = 0
+    game.awaiting_ready = false
+    game._play_card(0)
+    _expect(game.round_over and game.hands[0].is_empty(), "Playing the final card must end the round immediately.")
+
     game.queue_free()
     await process_frame
 
