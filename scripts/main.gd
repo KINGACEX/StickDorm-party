@@ -2383,7 +2383,9 @@ func _draw_arena_backdrop() -> void:
         for i in range(24):
             var leaf_x := float((i * 173 + 39) % 1280)
             var leaf_y := float((i * 97 + 21) % 720)
-            draw_ellipse(Rect2(Vector2(leaf_x, leaf_y), Vector2(30.0, 11.0)), Color("#6bc66a", 0.22))
+            var leaf_tint := Color("#6bc66a", 0.22)
+            draw_line(Vector2(leaf_x, leaf_y), Vector2(leaf_x + 28.0, leaf_y - 7.0), leaf_tint, 7.0, true)
+            draw_line(Vector2(leaf_x + 5.0, leaf_y + 2.0), Vector2(leaf_x + 22.0, leaf_y + 10.0), leaf_tint, 5.0, true)
         draw_rect(ARENA.grow(24.0), Color("#e7a83e"), true)
         draw_rect(ARENA.grow(14.0), Color("#d84d78"), true)
         draw_rect(ARENA, Color("#39a8d5"), true)
