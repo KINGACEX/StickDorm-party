@@ -29,7 +29,7 @@ jobs:
       - name: Install matching Godot Android export templates
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends curl unzip
+          apt-get install -y --no-install-recommends curl unzip openjdk-17-jdk
           mkdir -p "$RUNNER_TEMP/godot-templates"
           curl --fail --location --retry 3 -o "$RUNNER_TEMP/Godot_v4.3-stable_export_templates.tpz" "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
           unzip -q "$RUNNER_TEMP/Godot_v4.3-stable_export_templates.tpz" -d "$RUNNER_TEMP/godot-templates"
@@ -43,7 +43,11 @@ jobs:
           JAVA_BIN="$(readlink -f "$(command -v java)")"
           JAVA_HOME_PATH="$(dirname "$(dirname "$JAVA_BIN")")"
           test -x "$JAVA_HOME_PATH/bin/java"
+          test -x "$JAVA_HOME_PATH/bin/javac"
+          test -x "$JAVA_HOME_PATH/bin/jarsigner"
           test -x "$ANDROID_HOME/platform-tools/adb"
+          java -version
+          javac -version
           # Godot 4.3 initializes Android EditorSettings defaults from these environment variables.
           echo "JAVA_HOME=$JAVA_HOME_PATH" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
