@@ -20,6 +20,7 @@ func _run() -> void:
     _test_ability_buffering()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
+    _test_additional_mode_edge_cases()
     _test_character_data()
     await _test_all_mode_launches()
     if failures.is_empty():
@@ -180,6 +181,26 @@ func _test_mode_result_regressions() -> void:
     main._award_match_points()
     _expect(main.match_points == [3, 3, 1, 0], "Bumper Ring timeout must tie equal-distance survivors and rank eliminations in reverse order.")
 
+    main.free()
+
+func _test_additional_mode_edge_cases() -> void:
+    var main := Main.new()
+    var p1_start := Vector2(360.0, 300.0)
+    var p2_start := Vector2(920.0, 300.0)
+    var p1_first := Main.DUEL_SWITCH_ROUTES[0][0]
+    var p2_first := Main.DUEL_SWITCH_ROUTES[1][0]
+    _expect(is_equal_approx(p1_start.distance_to(p1_first), p2_start.distance_to(p2_first)), "Twin Switch Sprint must give both players an equally distant first checkpoint.")
+
+    main.mode = 10
+    main.players = [
+        {"alive": true, "score": 0, "pos": Vector2(300.0, 300.0)},
+        {"alive": true, "score": 0, "pos": Vector2(980.0, 300.0)}
+    ]
+    main.lantern_holder = 0
+    main.lantern_score_clock = 1.0
+    main.match_time = 60.0
+    main._update_ghost_lantern_tag(2.5)
+    _expect(int(main.players[0].score) == 2, "Ghost Lantern Tag must award every elapsed full second, including long frames.")
     main.free()
 
 func _test_character_data() -> void:
