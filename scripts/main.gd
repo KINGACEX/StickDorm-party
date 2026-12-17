@@ -377,7 +377,7 @@ func _build_ui() -> void:
     splash_box.offset_right = 280.0
     splash_box.offset_bottom = 190.0
     splash_box.alignment = BoxContainer.ALIGNMENT_CENTER
-    splash_box.add_theme_constant_override("separation", 18)
+    splash_box.add_theme_constant_override("separation", 10)
     creator_splash.add_child(splash_box)
 
     var splash_logo := TextureRect.new()
@@ -403,7 +403,7 @@ func _build_ui() -> void:
     splash_subtitle.add_theme_color_override("font_color", Color("#d9d5ff"))
     splash_box.add_child(splash_subtitle)
 
-    var loading_stickman := _make_stickman_visual("run", Vector2(300.0, 142.0), Color("#5de4ff"))
+    var loading_stickman := _make_stickman_visual("run", Vector2(260.0, 90.0), Color("#5de4ff"))
     splash_box.add_child(loading_stickman)
 
     splash_progress = ProgressBar.new()
