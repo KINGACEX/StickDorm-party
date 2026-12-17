@@ -91,6 +91,9 @@ const TOUCH_ABILITIES := [Vector2(270, 605), Vector2(1010, 605), Vector2(270, 11
 
 var ui_layer: CanvasLayer
 var menu_panel: PanelContainer
+var menu_columns: BoxContainer
+var menu_header: BoxContainer
+var splash_box: VBoxContainer
 var pause_panel: PanelContainer
 var pause_button: Button
 var hud: Label
@@ -165,10 +168,25 @@ func _update_responsive_layout() -> void:
         pause_panel.anchor_top = 0.5
         pause_panel.anchor_right = 0.5
         pause_panel.anchor_bottom = 0.5
-        pause_panel.offset_left = -200.0
+        var pause_width := minf(400.0, maxf(300.0, get_viewport_rect().size.x - 40.0))
+        pause_panel.offset_left = -pause_width * 0.5
         pause_panel.offset_top = -130.0
-        pause_panel.offset_right = 200.0
+        pause_panel.offset_right = pause_width * 0.5
         pause_panel.offset_bottom = 130.0
+    if menu_columns:
+        var compact_layout := get_viewport_rect().size.x < 1040.0
+        menu_columns.vertical = compact_layout
+        menu_columns.add_theme_constant_override("separation", 14 if compact_layout else 20)
+        if menu_header:
+            menu_header.vertical = get_viewport_rect().size.x < 900.0
+        if splash_box:
+            var viewport_size := get_viewport_rect().size
+            var splash_width := minf(560.0, maxf(300.0, viewport_size.x - 32.0))
+            var splash_height := minf(380.0, maxf(260.0, viewport_size.y - 32.0))
+            splash_box.offset_left = -splash_width * 0.5
+            splash_box.offset_top = -splash_height * 0.5
+            splash_box.offset_right = splash_width * 0.5
+            splash_box.offset_bottom = splash_height * 0.5
     _apply_safe_area_to_hud()
     queue_redraw()
 
@@ -311,9 +329,10 @@ func _build_ui() -> void:
     pause_panel.anchor_top = 0.5
     pause_panel.anchor_right = 0.5
     pause_panel.anchor_bottom = 0.5
-    pause_panel.offset_left = -200.0
+    var pause_width := minf(400.0, maxf(300.0, get_viewport_rect().size.x - 40.0))
+    pause_panel.offset_left = -pause_width * 0.5
     pause_panel.offset_top = -130.0
-    pause_panel.offset_right = 200.0
+    pause_panel.offset_right = pause_width * 0.5
     pause_panel.offset_bottom = 130.0
     pause_panel.visible = false
     ui_layer.add_child(pause_panel)
@@ -345,7 +364,7 @@ func _build_ui() -> void:
     creator_splash.process_mode = Node.PROCESS_MODE_ALWAYS
     ui_layer.add_child(creator_splash)
 
-    var splash_box := VBoxContainer.new()
+    splash_box = VBoxContainer.new()
     splash_box.anchor_left = 0.5
     splash_box.anchor_top = 0.5
     splash_box.anchor_right = 0.5
@@ -460,7 +479,8 @@ func _show_menu() -> void:
     var box := _clear_panel()
     box.add_theme_constant_override("separation", 12)
 
-    var header := HBoxContainer.new()
+    menu_header = BoxContainer.new()
+    var header := menu_header
     header.alignment = BoxContainer.ALIGNMENT_CENTER
     header.add_theme_constant_override("separation", 14)
     box.add_child(header)
@@ -479,13 +499,16 @@ func _show_menu() -> void:
     header.add_child(edition)
     box.add_child(_make_creator_credit(14))
 
-    var columns := HBoxContainer.new()
-    columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    columns.add_theme_constant_override("separation", 20)
-    box.add_child(columns)
+    menu_columns = BoxContainer.new()
+    menu_columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    menu_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    menu_columns.add_theme_constant_override("separation", 20)
+    box.add_child(menu_columns)
+    var columns := menu_columns
 
     var showcase := VBoxContainer.new()
     showcase.custom_minimum_size = Vector2(310, 0)
+    showcase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL
     showcase.add_theme_constant_override("separation", 10)
     columns.add_child(showcase)
