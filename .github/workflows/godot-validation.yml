@@ -57,12 +57,16 @@ jobs:
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
+            "platforms;android-33" \
             "platforms;android-34" \
+            "build-tools;33.0.2" \
             "build-tools;34.0.0" \
             "cmdline-tools;latest" \
             "ndk;23.2.8568313"
 
           test -x "$SDK_ROOT/platform-tools/adb"
+          test -x "$SDK_ROOT/build-tools/33.0.2/apksigner"
+          test -x "$SDK_ROOT/build-tools/33.0.2/aapt"
           test -x "$SDK_ROOT/build-tools/34.0.0/apksigner"
           test -x "$SDK_ROOT/build-tools/34.0.0/aapt"
           echo "JAVA_HOME=$JAVA_HOME_PATH" >> "$GITHUB_ENV"
@@ -96,7 +100,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build/android
-          godot --headless --path . --export-debug "Android Debug" build/android/StickDormParty-debug.apk
+          godot --headless --verbose --path . --export-debug "Android Debug" build/android/StickDormParty-debug.apk
       - name: Upload private Android test artifact
         uses: actions/upload-artifact@v4
         with:
