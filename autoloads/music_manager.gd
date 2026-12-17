@@ -55,8 +55,8 @@ func _make_track(track_id: int) -> AudioStreamWAV:
     var minor := [0, 3, 5, 7, 10, 7, 5, 3]
     var melody: Array = minor if track_id == 2 else major
     var root: float = roots[track_id]
-    var bpm := [104.0, 124.0, 132.0, 116.0][track_id]
-    var beat := 60.0 / bpm
+    var bpm: float = [104.0, 124.0, 132.0, 116.0][track_id]
+    var beat: float = 60.0 / bpm
     for n in range(count):
         var t := float(n) / RATE
         var bar := int(t / (beat * 4.0)) % 4
