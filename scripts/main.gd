@@ -2425,6 +2425,10 @@ func _award_match_points() -> void:
         place = end_place
 
 func _trigger_haptic(duration_ms: int = 35) -> void:
+    if screen == Screen.PLAYING:
+        var audio := get_node_or_null("/root/MusicManager")
+        if audio and audio.has_method("play_sfx"):
+            audio.play_sfx("impact")
     if not bool(settings_values.get("haptics", true)):
         return
     var platform := get_node_or_null("/root/AndroidPlatform")
