@@ -211,6 +211,21 @@ func _test_additional_mode_edge_cases() -> void:
     main.match_time = 60.0
     main._update_ghost_lantern_tag(2.5)
     _expect(int(main.players[0].score) == 2, "Ghost Lantern Tag must award every elapsed full second, including long frames.")
+    main.mode = 0
+    main.players = [
+        {"alive": true, "pos": Vector2(400.0, 300.0), "vel": Vector2.ZERO, "character": {"weight": 1.0}},
+        {"alive": true, "pos": Vector2(400.0, 300.0), "vel": Vector2.ZERO, "character": {"weight": 1.0}}
+    ]
+    main._resolve_player_contacts()
+    _expect(main.players[0].pos.distance_to(main.players[1].pos) > 0.01, "Players at exactly the same position must be separated by collision resolution.")
+
+    main.mode = 2
+    main.crown_holder = 0
+    main.tag_lock = 0.0
+    main.players[0].pos = Vector2(500.0, 300.0)
+    main.players[1].pos = Vector2(500.0, 300.0)
+    main._resolve_player_contacts()
+    _expect(main.crown_holder == 1, "Hot Potato Crown must still transfer when two players overlap exactly.")
     main.free()
 
 func _test_character_data() -> void:
