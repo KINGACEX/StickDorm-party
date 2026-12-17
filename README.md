@@ -24,11 +24,12 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Party Cup: a fixed three-round tournament (Crumbling Rooftop, Meteor Catch, and Hot Potato Crown) with cumulative placement points, tie sharing, and a final champion.
 - Shared-screen playfield, basic HUD, ranked post-round results podium, and cumulative Party Cup standings.
 - A redesigned party lobby with an animated four-character crew showcase, clear 2–4 player selection, individual character/colour/headgear setup, and a 3-column minigame selection grid.
+- Color Circuit: an original 2–4 player local hot-seat card game with colour/number matching, skip, reverse, draw, wild, and random-swap cards; it uses its own original visual identity and does not reproduce third-party branding or assets.
 - Animated stickman bodies during matches, plus distinct colour themes and subtle floor markings for different arena families.
 - A saturated purple/cosmic menu art direction with original vector-drawn accents; no third-party game screenshots, logos, or extracted assets are used.
 - Four keyboard layouts plus four independent touch joystick/action zones.
 
-## Run locally
+## Color Circuit rules\n- Each player starts with seven cards. Match the active colour, number, or action type; otherwise draw and pass.\n- Wild cards let the player choose the next colour. Draw-two and wild-four cards make the next player draw and lose that turn.\n- Reverse changes turn direction; Skip passes over the next player; Swap exchanges one random card with the next player.\n- The first player to empty their hand wins. The game uses local hot-seat turns with a private hand reveal step before each turn.\n\n## Run locally
 1. Install Godot 4.3 or newer.
 2. Clone or download this repository.
 3. Open `project.godot` in Godot.
@@ -57,11 +58,11 @@ The first connected controllers are assigned to players in connection order. Use
 - GitHub Actions validates project import, main-scene startup, and the headless regression suite, then attempts a private Android debug APK export.
 
 ## Project status
-This remains an early source prototype, not a finished release. It includes a procedural vector lobby and character showcase, animated in-game stick figures, 15 integrated minigames, a three-round Party Cup, local cosmetics and player-count preferences, a procedural soundtrack, and a settings screen. Gameplay arenas and props are still intentionally simple.
+This remains an early source prototype, not a finished release. It includes a procedural vector lobby and character showcase, animated in-game stick figures, 15 integrated minigames, the separate Color Circuit card-table mode, a three-round Party Cup, local cosmetics and player-count preferences, a procedural soundtrack, and a settings screen. Gameplay arenas and props are still intentionally simple.
 
 The settings screen covers master/music/SFX levels, mute, frame-rate cap, visual detail, VSync, vibration, and touch sensitivity. The soundtrack is procedural; a full set of gameplay sound effects is not yet implemented. Android export configuration is present in `export_presets.cfg`, including Vibrate and Wake Lock permissions. A private GitHub Actions workflow is being used to validate and export a debug APK; an installable artifact is not considered available until export and upload both pass.
 
-Touchscreen multi-pointer controls and Android safe-area handling are implemented as an initial prototype but still require physical-device testing. Controller hot-plug reassignment, remapping, broader accessibility work, richer character animation, gameplay SFX, and low-memory device profiling remain outstanding. Android rendering uses GL Compatibility; 60 FPS is a configured cap, not a measured performance guarantee. The project has automated Godot import, main-scene startup, and regression checks. Full manual gameplay acceptance and physical Android QA remain pending.
+Touchscreen multi-pointer controls and Android safe-area handling are implemented as an initial prototype but still require physical-device testing. Controller hot-plug reassignment, remapping, broader accessibility work, richer character animation, gameplay SFX, and low-memory device profiling remain outstanding. Android rendering uses GL Compatibility; 60 FPS is a configured cap, not a measured performance guarantee. The project has automated Godot import, main-scene startup, and regression checks. Full manual gameplay acceptance and physical Android QA remain pending. Color Circuit has automated deck/rule checks but still needs full human playtesting.
 
 ## Original-IP boundary
 The project uses original character concepts and code. It does not include Stickman Party proprietary assets, source code, branding, or extracted content.
