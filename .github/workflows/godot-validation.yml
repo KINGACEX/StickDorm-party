@@ -9,7 +9,7 @@ on:
 jobs:
   headless-import:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     container:
       image: barichello/godot-ci:4.3
     steps:
@@ -24,6 +24,8 @@ jobs:
         run: godot --headless --path . --script res://tests/regression.gd
       - name: Install matching Godot Android export templates
         run: |
+          apt-get update
+          apt-get install -y --no-install-recommends curl unzip
           mkdir -p "$RUNNER_TEMP/godot-templates"
           curl --fail --location --retry 3 -o "$RUNNER_TEMP/Godot_v4.3-stable_export_templates.tpz" "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
           unzip -q "$RUNNER_TEMP/Godot_v4.3-stable_export_templates.tpz" -d "$RUNNER_TEMP/godot-templates"
