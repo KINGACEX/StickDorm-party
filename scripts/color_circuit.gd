@@ -226,7 +226,7 @@ func _build_ui() -> void:
     ready_button.pressed.connect(_reveal_turn)
     action_row.add_child(ready_button)
     var rules := Label.new()
-    rules.text = "Specials: Skip · Reverse · Draw 2 · Wild · Wild 4 · Swap a random card"
+    rules.text = "Match colour or number; otherwise draw 1 and pass. Skip · Reverse · Draw 2 · Wild · Wild 4 · Swap a random card"
     rules.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     rules.add_theme_font_size_override("font_size", 12)
