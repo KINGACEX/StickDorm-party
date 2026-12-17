@@ -80,7 +80,10 @@ var duel_orb_pos := Vector2(640, 360)
 var duel_orb_vel := Vector2.ZERO
 var duel_switch_progress := [0, 0]
 var duel_switch_points := [0, 0]
-const DUEL_SWITCHES := [Vector2(250, 160), Vector2(1030, 560), Vector2(1030, 160), Vector2(250, 560)]
+const DUEL_SWITCH_ROUTES := [
+    [Vector2(250, 160), Vector2(1030, 560), Vector2(1030, 160), Vector2(250, 560)],
+    [Vector2(1030, 160), Vector2(250, 560), Vector2(250, 160), Vector2(1030, 560)]
+]
 var rng := RandomNumberGenerator.new()
 var ability_taps := [false, false, false, false]
 const TOUCH_STICKS := [Vector2(105, 605), Vector2(1175, 605), Vector2(105, 115), Vector2(1175, 115)]
@@ -1640,7 +1643,7 @@ func _update_ghost_lantern_tag(delta: float) -> void:
     match_time -= delta
     lantern_transfer_lock = maxf(0.0, lantern_transfer_lock - delta)
     lantern_score_clock -= delta
-    if lantern_score_clock <= 0.0:
+    while lantern_score_clock <= 0.0:
         if lantern_holder >= 0 and lantern_holder < players.size() and players[lantern_holder].alive:
             players[lantern_holder].score = int(players[lantern_holder].score) + 1
         lantern_score_clock += 1.0
@@ -1880,8 +1883,8 @@ func _update_twin_switch(_delta: float) -> void:
         var p: Dictionary = players[i]
         if not p.alive:
             continue
-        var target_index: int = duel_switch_progress[i] % DUEL_SWITCHES.size()
-        if p.pos.distance_to(DUEL_SWITCHES[target_index]) <= 38.0:
+        var target_index: int = duel_switch_progress[i] % DUEL_SWITCH_ROUTES[i].size()
+        if p.pos.distance_to(DUEL_SWITCH_ROUTES[i][target_index]) <= 38.0:
             duel_switch_progress[i] += 1
             duel_switch_points[i] += 1
             banner = "P%d SWITCH %d/5" % [i + 1, duel_switch_points[i]]
@@ -2446,14 +2449,17 @@ func _draw_arena_backdrop() -> void:
 
 func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color("#10182b"))
+    if screen == Screen.MENU:
+        _draw_menu_backdrop()
+    else:
+        _draw_arena_backdrop()
+    # Draw the quality-controlled star layer after the opaque backdrop.
     for i in range(graphics_star_count):
         var star_pos := Vector2(float((i * 173) % 1280), float((i * 97) % 720))
         draw_circle(star_pos, 2.0 + float(i % 3), Color(0.35, 0.48, 0.72, 0.18))
     if screen == Screen.MENU:
-        _draw_menu_backdrop()
         return
 
-    _draw_arena_backdrop()
     if mode == Mode.ROOFTOP:
         for tile in tiles:
             if tile.gone:
@@ -2557,8 +2563,8 @@ func _draw() -> void:
         draw_circle(duel_orb_pos, 12.0, Color("#fff4bf"))
     elif mode == Mode.TWIN_SWITCH:
         for i in range(2):
-            var target_index: int = duel_switch_progress[i] % DUEL_SWITCHES.size()
-            var target_pos: Vector2 = DUEL_SWITCHES[target_index]
+            var target_index: int = duel_switch_progress[i] % DUEL_SWITCH_ROUTES[i].size()
+            var target_pos: Vector2 = DUEL_SWITCH_ROUTES[i][target_index]
             draw_circle(target_pos, 28.0, _player_color(i))
             draw_arc(target_pos, 36.0, 0.0, TAU, 32, Color.WHITE, 3.0)
 
