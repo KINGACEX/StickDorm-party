@@ -14,6 +14,7 @@ const KEY_LAYOUTS := [
 var touch_vectors: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var touch_origins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var touch_pointer_ids: Array[int] = [-1, -1, -1, -1]
+var touch_sensitivity := 1.0
 
 func joypad_player_index(device_id: int, player_count: int) -> int:
     var connected := Input.get_connected_joypads()
@@ -68,7 +69,7 @@ func handle_touch_event(event: InputEvent, player_count: int, stick_positions: A
     elif event is InputEventScreenDrag:
         for i in range(touch_pointer_ids.size()):
             if touch_pointer_ids[i] == event.index:
-                touch_vectors[i] = ((event.position - touch_origins[i]) / 82.0).limit_length(1.0)
+                touch_vectors[i] = (((event.position - touch_origins[i]) / 82.0) * touch_sensitivity).limit_length(1.0)
     return -1
 
 func keyboard_layout(player_index: int) -> Array:
