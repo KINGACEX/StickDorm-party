@@ -18,6 +18,7 @@ window/handheld/orientation=0
 
 [autoload]
 
+MusicManager="*res://autoloads/music_manager.gd"
 AndroidPlatform="*res://autoloads/android_platform_helper.gd"
 
 [input_devices]
