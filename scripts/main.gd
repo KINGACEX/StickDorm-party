@@ -2331,15 +2331,21 @@ func _get_results_ranking() -> Array[int]:
     elif mode == Mode.MIRROR_TUG:
         if result_text.contains("draw"):
             return ranking
-        var winner_index := 1 if result_text.contains("P2 wins") else 0
-        ranking.erase(winner_index)
-        ranking.push_front(winner_index)
+        var winner_index := _mirror_tug_timeout_winner()
+        if winner_index >= 0:
+            ranking.erase(winner_index)
+            ranking.push_front(winner_index)
     elif mode == Mode.TWIN_SWITCH:
-        ranking.sort_custom(func(a: int, b: int) -> bool:
-            if int(duel_switch_points[a]) == int(duel_switch_points[b]):
-                return a < b
-            return int(duel_switch_points[a]) > int(duel_switch_points[b])
-        )
+        if match_time <= 0.0:
+            var timeout_winner := _twin_switch_timeout_winner()
+            if timeout_winner >= 0:
+                ranking = [timeout_winner, 1 - timeout_winner]
+        else:
+            ranking.sort_custom(func(a: int, b: int) -> bool:
+                if int(duel_switch_points[a]) == int(duel_switch_points[b]):
+                    return a < b
+                return int(duel_switch_points[a]) > int(duel_switch_points[b])
+            )
     else:
         ranking.clear()
         var survivors := _alive_indices()
@@ -2376,7 +2382,11 @@ func _players_tied(a: int, b: int) -> bool:
         Mode.RICOCHET_DODGE:
             return players[a].alive == players[b].alive and int(players[a].hits) == int(players[b].hits)
         Mode.TWIN_SWITCH:
-            return int(duel_switch_points[a]) == int(duel_switch_points[b])
+            if int(duel_switch_points[a]) != int(duel_switch_points[b]):
+                return false
+            if match_time <= 0.0:
+                return _twin_switch_timeout_winner() < 0
+            return true
         Mode.WALL_BOUNCE_VOLLEY:
             return duel_volley_points[a] == duel_volley_points[b]
         Mode.SHOCKWAVE_STAND_OFF:
@@ -2500,8 +2510,6 @@ func _update_hud() -> void:
         for i in range(players.size()):
             hit_lines.append("P%d %d/3 hits" % [i + 1, players[i].hits])
         sub_hud.text = "Dodge the bouncing discs  |  " + "   ".join(hit_lines) + "  |  %02d s" % ceili(maxf(0.0, match_time))
-    elif mode == Mode.MIRROR_TUG:
-        sub_hud.text = "Push the core to either goal line."
     elif mode == Mode.MIRROR_TUG:
         sub_hud.text = "PUSH THE CORE TO YOUR GOAL  ·  %02d s REMAINING" % ceili(maxf(0.0, match_time))
     elif mode == Mode.TWIN_SWITCH:
