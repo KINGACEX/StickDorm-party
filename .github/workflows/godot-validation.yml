@@ -48,13 +48,24 @@ jobs:
           test -x "$ANDROID_HOME/platform-tools/adb"
           java -version
           javac -version
-          # Godot 4.3 initializes Android EditorSettings defaults from these environment variables.
           echo "JAVA_HOME=$JAVA_HOME_PATH" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "Godot Android Java SDK: $JAVA_HOME_PATH"
           echo "Godot Android SDK: $ANDROID_HOME"
-          # Allow Godot to create its own EditorSettings using the verified environment paths.
+          # Godot 4.3 uses editor_settings-4.3.tres (not editor_settings-4.tres).
+          # Initialize the settings resource, then persist the exact Android export keys.
           godot --headless --editor --path . --quit
+          CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+          mkdir -p "$CONFIG_DIR"
+          cat > "$CONFIG_DIR/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME_PATH"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          grep -F "export/android/java_sdk_path = \"$JAVA_HOME_PATH\"" "$CONFIG_DIR/editor_settings-4.3.tres"
+          grep -F "export/android/android_sdk_path = \"$ANDROID_HOME\"" "$CONFIG_DIR/editor_settings-4.3.tres"
       - name: Create temporary Android debug signing key
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/stickdorm-debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=StickDorm Party,C=US" -keyalg RSA -keysize 2048 -validity 10000
