@@ -27,6 +27,7 @@ func _run() -> void:
     _test_responsive_layout()
     _test_responsive_menu_breakpoint()
     _test_android_ui_input_and_branding()
+    _test_licensed_music_assets()
     _test_ability_buffering()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
@@ -122,6 +123,20 @@ func _test_android_ui_input_and_branding() -> void:
     _expect(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", false)), "Android touch must be translated into GUI mouse events so menu buttons and controls are clickable.")
     _expect(ResourceLoader.exists("res://assets/branding/stickdorm_wordmark.svg"), "The menu wordmark asset must be included in the project.")
     _expect(ResourceLoader.exists("res://assets/branding/app_icon.svg"), "The Android launcher icon asset must be included in the project.")
+
+func _test_licensed_music_assets() -> void:
+    for path in ["res://assets/audio/main_menu_loop.mp3.b64", "res://assets/audio/arcade_loop.mp3.b64"]:
+        _expect(FileAccess.file_exists(path), "Licensed music asset must be bundled: " + path)
+        var file := FileAccess.open(path, FileAccess.READ)
+        _expect(file != null, "Licensed music asset must be readable: " + path)
+        if file != null:
+            var raw := Marshalls.base64_to_raw(file.get_as_text().strip_edges())
+            file.close()
+            _expect(raw.size() > 1024, "Licensed MP3 data must decode to a non-empty stream: " + path)
+            var stream := AudioStreamMP3.new()
+            stream.data = raw
+            stream.loop = true
+            _expect(stream.data.size() > 1024 and stream.loop, "Licensed MP3 stream must be loop-enabled and retain its audio data.")
 
 func _test_responsive_menu_breakpoint() -> void:
     var main := Main.new()
