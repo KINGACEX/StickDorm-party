@@ -265,9 +265,9 @@ func _build_ui() -> void:
     splash_box.anchor_right = 0.5
     splash_box.anchor_bottom = 0.5
     splash_box.offset_left = -280.0
-    splash_box.offset_top = -150.0
+    splash_box.offset_top = -190.0
     splash_box.offset_right = 280.0
-    splash_box.offset_bottom = 150.0
+    splash_box.offset_bottom = 190.0
     splash_box.alignment = BoxContainer.ALIGNMENT_CENTER
     splash_box.add_theme_constant_override("separation", 18)
     creator_splash.add_child(splash_box)
