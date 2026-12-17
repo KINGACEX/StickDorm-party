@@ -51,20 +51,9 @@ jobs:
           # Godot 4.3 initializes Android EditorSettings defaults from these environment variables.
           echo "JAVA_HOME=$JAVA_HOME_PATH" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-          export XDG_CONFIG_HOME="$CONFIG_HOME"
-          echo "XDG_CONFIG_HOME=$CONFIG_HOME" >> "$GITHUB_ENV"
-          mkdir -p "$CONFIG_HOME/godot"
-          cat > "$CONFIG_HOME/godot/editor_settings-4.tres" <<EOF
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/java_sdk_path = "$JAVA_HOME_PATH"
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          EOF
           echo "Godot Android Java SDK: $JAVA_HOME_PATH"
           echo "Godot Android SDK: $ANDROID_HOME"
-          test -s "$CONFIG_HOME/godot/editor_settings-4.tres"
+          # Allow Godot to create its own EditorSettings using the verified environment paths.
           godot --headless --editor --path . --quit
       - name: Create temporary Android debug signing key
         run: |
