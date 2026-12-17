@@ -23,6 +23,9 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Shockwave Stand-Off: launch expanding shockwaves to knock opponents out of the arena; first to three ring-outs wins.
 - Party Cup: a three-round tournament rotating through all minigames, with cumulative 3–2–1–0 placement points, tie sharing, and a final champion.
 - Shared-screen playfield, basic HUD, ranked post-round results podium, and cumulative Party Cup standings.
+- A redesigned, full-width party lobby with an animated four-character crew showcase, clear 2–4 player selection, individual character/colour/headgear setup, and a 3-column minigame selection grid.
+- Animated stickman bodies during matches, plus distinct colour themes and subtle floor markings for different arena families.
+- A saturated purple/cosmic menu art direction with original vector-drawn accents; no third-party game screenshots, logos, or extracted assets are used.
 - Four keyboard layouts plus four independent touch joystick/action zones, with selectable character assignments.
 
 ## Run locally
@@ -52,7 +55,7 @@ The first connected controllers are assigned to players in connection order. Use
 - GitHub Actions validates project import, main-scene startup, and the headless regression suite.
 
 ## Project status
-This is an early source prototype, not a finished release. Visuals are procedural placeholders. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller hot-plug reassignment and remapping, audio, character animations, additional settings screens and audio controls, Android export presets (including the Vibrate permission), and physical-device QA remain to be implemented. The Android platform helper now handles system Back, safe-area-aware HUD positioning, screen-awake behavior, and short haptic feedback. Android rendering remains on GL Compatibility for broader low-end device support; the project targets 60 FPS but this is not a measured performance guarantee. Initial connection-order gamepad assignment is available. The project is checked by automated Godot headless import, main-scene startup, and focused regression tests in GitHub Actions. Full gameplay acceptance and physical Android device testing remain pending.
+This is an early source prototype, not a finished release. The lobby, stickman animation and arena presentation have been upgraded with lightweight procedural vector art; gameplay environments and props remain intentionally simple while the core game systems are developed. Touchscreen multi-pointer controls are implemented as an initial prototype but still need real-device testing. Controller hot-plug reassignment and remapping, audio, character animations, additional settings screens and audio controls, Android export presets (including the Vibrate permission), and physical-device QA remain to be implemented. The Android platform helper now handles system Back, safe-area-aware HUD positioning, screen-awake behavior, and short haptic feedback. Android rendering remains on GL Compatibility for broader low-end device support; the project targets 60 FPS but this is not a measured performance guarantee. Initial connection-order gamepad assignment is available. The project is checked by automated Godot headless import, main-scene startup, and focused regression tests in GitHub Actions. Full gameplay acceptance and physical Android device testing remain pending.
 
 ## Original-IP boundary
 The project uses original character concepts and code. It does not include Stickman Party proprietary assets, source code, branding, or extracted content.
