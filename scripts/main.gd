@@ -606,9 +606,8 @@ func _style_party_button(button: Button, accent: Color) -> void:
 
 func _add_game_button(parent: Control, text_value: String, game_mode: Mode) -> void:
     var button := Button.new()
-    var game_icons := ["🏙", "☄", "👑", "💥", "📦", "🌀", "🎨", "👻", "⚡", "💎", "🏮", "🏐", "🌊", "🪞", "🔀"]
-    var icon := game_icons[int(game_mode)] if int(game_mode) < game_icons.size() else "✦"
-    button.text = "%s  %s" % [icon, text_value]
+    var game_number := "%02d" % (int(game_mode) + 1)
+    button.text = "%s  |  %s" % [game_number, text_value]
     button.tooltip_text = text_value.split(String.chr(10)).join(" — ")
     button.custom_minimum_size = Vector2(0, 62)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
