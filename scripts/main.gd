@@ -732,6 +732,13 @@ func _style_party_button(button: Button, accent: Color) -> void:
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_stylebox_override("pressed", pressed)
     button.add_theme_stylebox_override("focus", hover)
+    if not button.pressed.is_connected(_play_ui_click):
+        button.pressed.connect(_play_ui_click)
+
+func _play_ui_click() -> void:
+    var audio := get_node_or_null("/root/MusicManager")
+    if audio and audio.has_method("play_sfx"):
+        audio.play_sfx("ui_click")
 
 func _add_game_button(parent: Control, text_value: String, game_mode: Mode) -> void:
     var button := Button.new()
@@ -2149,6 +2156,7 @@ func _finish_match(message: String) -> void:
     result_text = message
     if has_node("/root/MusicManager"):
         get_node("/root/MusicManager").play_home_theme(0.8)
+        get_node("/root/MusicManager").play_sfx("draw" if message.to_lower().contains("draw") else "win")
     _award_match_points()
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_method("set_keep_screen_on"):
