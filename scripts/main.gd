@@ -1304,14 +1304,15 @@ func _resolve_player_contacts() -> void:
             var b: Dictionary = players[j]
             var offset: Vector2 = b.pos - a.pos
             var distance := offset.length()
-            if distance < PLAYER_RADIUS * 2.0 and distance > 0.01:
+            if distance < PLAYER_RADIUS * 2.0:
                 if mode == Mode.GHOST_TAG and bool(a.is_ghost) != bool(b.is_ghost):
                     if bool(a.is_ghost):
                         _convert_to_ghost(j, i)
                     else:
                         _convert_to_ghost(i, j)
                     continue
-                var normal := offset / distance
+                # Resolve exact overlap deterministically instead of leaving players stacked.
+                var normal := offset / distance if distance > 0.01 else Vector2.RIGHT.rotated(float(i + j) * PI * 0.5)
                 var overlap := PLAYER_RADIUS * 2.0 - distance
                 a.pos -= normal * overlap * 0.5
                 b.pos += normal * overlap * 0.5
