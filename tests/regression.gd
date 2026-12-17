@@ -493,6 +493,12 @@ func _test_ability_mappings() -> void:
     _expect(router.ability_player_for_key(KEY_U) == 2, "U must activate Player three's ability.")
     _expect(router.ability_player_for_key(KEY_R) == 3, "R must activate Player four's ability.")
     _expect(router.ability_player_for_key(KEY_SPACE) == -1, "Unmapped keys must not activate an ability.")
+    router.sync_joypad_slots([10, 20], 2)
+    _expect(router.joypad_slots.get(10, -1) == 0 and router.joypad_slots.get(20, -1) == 1, "Connected controllers must receive distinct player slots.")
+    router.sync_joypad_slots([20], 2)
+    _expect(router.joypad_slots.get(20, -1) == 1 and not router.joypad_slots.has(10), "Disconnecting one controller must not renumber the remaining player's slot.")
+    router.sync_joypad_slots([20, 30], 2)
+    _expect(router.joypad_slots.get(20, -1) == 1 and router.joypad_slots.get(30, -1) == 0, "A newly connected controller must take the freed slot without moving existing players.")
     _expect(router.is_ability_joypad_button(JOY_BUTTON_X), "Gamepad X must remain the ability button.")
     _expect(not router.is_ability_joypad_button(JOY_BUTTON_A), "Other gamepad buttons must not activate abilities.")
     var sticks: Array[Vector2] = [Vector2(100, 100)]
