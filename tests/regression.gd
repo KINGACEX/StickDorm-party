@@ -18,6 +18,7 @@ func _run() -> void:
     _test_player_controller()
     _test_main_control_compatibility()
     _test_responsive_layout()
+    _test_responsive_menu_breakpoint()
     _test_ability_buffering()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
@@ -105,6 +106,14 @@ func _test_main_control_compatibility() -> void:
     main.ability_taps[0] = true
     _expect(main._ability_just_pressed(0), "A queued ability tap must be consumed.")
     _expect(not main._ability_just_pressed(0), "An ability tap must not repeat on the following frame.")
+    main.free()
+
+func _test_responsive_menu_breakpoint() -> void:
+    var main := Main.new()
+    _expect(not main._should_stack_menu(Vector2(1280.0, 720.0)), "Standard landscape should retain the side-by-side party menu.")
+    _expect(not main._should_stack_menu(Vector2(1600.0, 720.0)), "Wide landscape should retain the side-by-side party menu.")
+    _expect(main._should_stack_menu(Vector2(960.0, 720.0)), "Compact landscape should stack the party menu to prevent horizontal clipping.")
+    _expect(main._should_stack_menu(Vector2(800.0, 600.0)), "Small displays should use the compact stacked party menu.")
     main.free()
 
 func _test_responsive_layout() -> void:
