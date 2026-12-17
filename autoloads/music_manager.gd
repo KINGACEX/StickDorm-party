@@ -15,6 +15,10 @@ var _duck: Tween
 var _home: AudioStream
 var _tracks: Array[AudioStream] = []
 var _bag: Array[AudioStream] = []
+var _sfx_voices: Array[AudioStreamPlayer] = []
+var _sfx_cache: Dictionary = {}
+var _sfx_voice_index := 0
+var _sfx_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -30,6 +34,12 @@ func _ready() -> void:
     add_child(_b)
     add_child(_jingle)
     _active = _a
+    _sfx_rng.randomize()
+    for i in range(6):
+        var voice := AudioStreamPlayer.new()
+        voice.bus = "SFX"
+        add_child(voice)
+        _sfx_voices.append(voice)
     _jingle.finished.connect(_on_jingle_finished)
     _home = _make_track(0)
     for i in range(1, 4):
@@ -90,6 +100,76 @@ func _make_track(track_id: int) -> AudioStreamWAV:
     stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
     stream.loop_begin = 0
     stream.loop_end = count
+    return stream
+
+
+func play_sfx(effect: String) -> void:
+    if not ["ui_click", "score", "impact", "win", "draw"].has(effect):
+        return
+    if not _sfx_cache.has(effect):
+        _sfx_cache[effect] = _make_sfx(effect)
+    if _sfx_voices.is_empty():
+        return
+    var voice: AudioStreamPlayer = _sfx_voices[_sfx_voice_index]
+    _sfx_voice_index = (_sfx_voice_index + 1) % _sfx_voices.size()
+    voice.stream = _sfx_cache[effect]
+    voice.play()
+
+func _make_sfx(effect: String) -> AudioStreamWAV:
+    var duration := 0.10
+    var base_frequency := 620.0
+    if effect == "score":
+        duration = 0.22
+        base_frequency = 660.0
+    elif effect == "impact":
+        duration = 0.13
+        base_frequency = 145.0
+    elif effect == "win":
+        duration = 0.52
+        base_frequency = 523.25
+    elif effect == "draw":
+        duration = 0.34
+        base_frequency = 392.0
+    var count := int(RATE * duration)
+    var pcm := PackedByteArray()
+    pcm.resize(count * 2)
+    for n in range(count):
+        var t := float(n) / RATE
+        var progress := t / duration
+        var frequency := base_frequency
+        var amplitude := 0.20
+        if effect == "ui_click":
+            frequency = lerpf(560.0, 880.0, progress)
+            amplitude = 0.15
+        elif effect == "score":
+            frequency = 660.0 if progress < 0.48 else 880.0
+            amplitude = 0.18
+        elif effect == "impact":
+            frequency = lerpf(150.0, 58.0, progress)
+            amplitude = 0.22
+        elif effect == "win":
+            if progress < 0.34:
+                frequency = 523.25
+            elif progress < 0.67:
+                frequency = 659.25
+            else:
+                frequency = 783.99
+            amplitude = 0.19
+        elif effect == "draw":
+            frequency = lerpf(392.0, 261.63, progress)
+            amplitude = 0.16
+        var attack := minf(1.0, t / 0.008)
+        var release := pow(maxf(0.0, 1.0 - progress), 1.8)
+        var envelope := attack * release
+        var tone := sin(TAU * frequency * t)
+        var overtone := sin(TAU * frequency * 2.01 * t) * 0.16
+        var sample := clampf((tone + overtone) * amplitude * envelope, -0.88, 0.88)
+        pcm.encode_s16(n * 2, int(sample * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = RATE
+    stream.stereo = false
+    stream.data = pcm
     return stream
 
 func play_home_theme(fade_time: float = -1.0) -> void:
