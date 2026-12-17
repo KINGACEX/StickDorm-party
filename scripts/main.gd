@@ -98,6 +98,7 @@ var sub_hud: Label
 var exit_dialog: ConfirmationDialog
 var creator_splash: ColorRect
 var settings_return_to_pause := false
+var settings_open := false
 var settings_config := ConfigFile.new()
 var settings_values := {
     "master_volume": 1.0,
@@ -144,6 +145,9 @@ func _apply_safe_area_to_hud() -> void:
     pause_button.position = Vector2(safe.end.x - 169.0, safe.position.y + 14.0)
 
 func _on_android_back_pressed() -> void:
+    if settings_open:
+        _close_settings()
+        return
     if screen == Screen.PLAYING:
         if get_tree().paused:
             _resume_game()
@@ -722,6 +726,7 @@ func _apply_all_settings() -> void:
     queue_redraw()
 
 func _show_settings(from_pause: bool = false) -> void:
+    settings_open = true
     settings_return_to_pause = from_pause
     menu_panel.visible = true
     pause_panel.visible = false
@@ -841,6 +846,7 @@ func _reset_settings() -> void:
     _show_settings(settings_return_to_pause)
 
 func _close_settings() -> void:
+    settings_open = false
     if settings_return_to_pause:
         menu_panel.visible = false
         pause_panel.visible = true
