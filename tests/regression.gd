@@ -17,6 +17,7 @@ func _run() -> void:
     _test_touch_routing()
     _test_player_controller()
     _test_main_control_compatibility()
+    _test_responsive_layout()
     _test_ability_buffering()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
@@ -104,6 +105,19 @@ func _test_main_control_compatibility() -> void:
     main.ability_taps[0] = true
     _expect(main._ability_just_pressed(0), "A queued ability tap must be consumed.")
     _expect(not main._ability_just_pressed(0), "An ability tap must not repeat on the following frame.")
+    main.free()
+
+func _test_responsive_layout() -> void:
+    var main := Main.new()
+    var standard: Dictionary = main._calculate_world_transform(Vector2(1280.0, 720.0))
+    _expect(is_equal_approx(float(standard.scale), 1.0) and _near_vector(standard.offset, Vector2.ZERO), "The 16:9 reference viewport must retain the original world scale.")
+    var wide: Dictionary = main._calculate_world_transform(Vector2(1600.0, 720.0))
+    _expect(is_equal_approx(float(wide.scale), 1.0) and _near_vector(wide.offset, Vector2(160.0, 0.0)), "Wide displays must centre the unchanged playfield without stretching it.")
+    var compact: Dictionary = main._calculate_world_transform(Vector2(960.0, 720.0))
+    _expect(is_equal_approx(float(compact.scale), 0.75) and _near_vector(compact.offset, Vector2(0.0, 90.0)), "Compact landscape displays must scale the playfield proportionally.")
+    main.world_scale = float(wide.scale)
+    main.world_offset = wide.offset
+    _expect(_near_vector(main._screen_to_world(Vector2(800.0, 360.0)), Vector2(640.0, 360.0)), "Touch coordinates must map back to the centre of the logical playfield.")
     main.free()
 
 func _test_ability_buffering() -> void:
