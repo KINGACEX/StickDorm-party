@@ -323,5 +323,13 @@ func _test_all_mode_launches() -> void:
     _expect(not main.ability_taps[0], "Opening pause must clear queued ability taps.")
     main._on_android_back_pressed()
     _expect(not get_tree().paused, "Android Back while paused must resume the match.")
+
+    main._show_pause()
+    main._show_settings(true)
+    _expect(main.settings_open and get_tree().paused, "Opening settings from pause must retain the paused state.")
+    main._on_android_back_pressed()
+    _expect(not main.settings_open and get_tree().paused and main.pause_panel.visible, "Android Back from pause settings must return to the pause panel without resuming.")
+    main._on_android_back_pressed()
+    _expect(not get_tree().paused, "Android Back from the pause panel must resume the match.")
     main.queue_free()
     await process_frame
