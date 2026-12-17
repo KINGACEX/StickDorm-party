@@ -484,6 +484,9 @@ func _show_menu() -> void:
         player_tag.add_theme_font_size_override("font_size", 12)
         player_tag.add_theme_color_override("font_color", PLAYER_COLORS[player_index])
         slot_box.add_child(player_tag)
+        var character_preview := _make_stickman_visual("celebrate", Vector2(118.0, 68.0), _player_color(player_index))
+        character_preview.tooltip_text = "Player %d character preview" % (player_index + 1)
+        slot_box.add_child(character_preview)
         var selector := OptionButton.new()
         selector.custom_minimum_size = Vector2(118, 34)
         selector.tooltip_text = "Character for Player %d" % (player_index + 1)
@@ -603,8 +606,11 @@ func _style_party_button(button: Button, accent: Color) -> void:
 
 func _add_game_button(parent: Control, text_value: String, game_mode: Mode) -> void:
     var button := Button.new()
-    button.text = text_value
-    button.custom_minimum_size = Vector2(0, 58)
+    var game_icons := ["🏙", "☄", "👑", "💥", "📦", "🌀", "🎨", "👻", "⚡", "💎", "🏮", "🏐", "🌊", "🪞", "🔀"]
+    var icon := game_icons[int(game_mode)] if int(game_mode) < game_icons.size() else "✦"
+    button.text = "%s  %s" % [icon, text_value]
+    button.tooltip_text = text_value.split(String.chr(10)).join(" — ")
+    button.custom_minimum_size = Vector2(0, 62)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.add_theme_font_size_override("font_size", 14)
     var accents := [Color("#ff79ad"), Color("#63dfff"), Color("#ffc45e"), Color("#a7ee83"), Color("#b99aff")]
