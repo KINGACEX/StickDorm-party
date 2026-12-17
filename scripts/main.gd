@@ -472,6 +472,23 @@ func _clear_panel() -> VBoxContainer:
     scroll.add_child(box)
     return box
 
+func _open_color_circuit() -> void:
+    var packed := load("res://scenes/color_circuit.tscn") as PackedScene
+    if packed == null:
+        return
+    var game := packed.instantiate()
+    game.set("player_count", selected_players)
+    var names: Array[String] = []
+    var colours: Array[Color] = []
+    for i in range(selected_players):
+        names.append(str(CharacterData.get_character(selected_character_indices[i]).name))
+        colours.append(_player_color(i))
+    game.set("player_names", names)
+    game.set("player_colors", colours)
+    get_tree().root.add_child(game)
+    get_tree().current_scene = game
+    queue_free()
+
 func _show_menu() -> void:
     screen = Screen.MENU
     if has_node("/root/MusicManager"):
@@ -668,6 +685,12 @@ func _show_menu() -> void:
     _style_party_button(cup_button, Color("#ffbd4a"))
     cup_button.pressed.connect(_start_cup)
     right.add_child(cup_button)
+    var card_table_button := Button.new()
+    card_table_button.text = "COLOR CIRCUIT  ·  LOCAL CARD TABLE"
+    card_table_button.custom_minimum_size = Vector2(0, 50)
+    _style_party_button(card_table_button, Color("#a98cff"))
+    card_table_button.pressed.connect(_open_color_circuit)
+    right.add_child(card_table_button)
     var controls := Label.new()
     controls.text = "KEYBOARD  P1 WASD + V   •   P2 ARROWS + CTRL   •   P3 IJKL + U   •   P4 TFGH + R"
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
