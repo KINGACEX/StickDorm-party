@@ -318,18 +318,18 @@ func _test_all_mode_launches() -> void:
     main.input_router.touch_vectors[0] = Vector2.RIGHT
     main.ability_taps[0] = true
     main._show_pause()
-    _expect(get_tree().paused, "Opening pause must pause the game tree.")
+    _expect(paused, "Opening pause must pause the game tree.")
     _expect(main.input_router.touch_pointer_ids[0] == -1 and main.input_router.touch_vectors[0] == Vector2.ZERO, "Opening pause must release all virtual joystick pointers.")
     _expect(not main.ability_taps[0], "Opening pause must clear queued ability taps.")
     main._on_android_back_pressed()
-    _expect(not get_tree().paused, "Android Back while paused must resume the match.")
+    _expect(not paused, "Android Back while paused must resume the match.")
 
     main._show_pause()
     main._show_settings(true)
-    _expect(main.settings_open and get_tree().paused, "Opening settings from pause must retain the paused state.")
+    _expect(main.settings_open and paused, "Opening settings from pause must retain the paused state.")
     main._on_android_back_pressed()
-    _expect(not main.settings_open and get_tree().paused and main.pause_panel.visible, "Android Back from pause settings must return to the pause panel without resuming.")
+    _expect(not main.settings_open and paused and main.pause_panel.visible, "Android Back from pause settings must return to the pause panel without resuming.")
     main._on_android_back_pressed()
-    _expect(not get_tree().paused, "Android Back from the pause panel must resume the match.")
+    _expect(not paused, "Android Back from the pause panel must resume the match.")
     main.queue_free()
     await process_frame
