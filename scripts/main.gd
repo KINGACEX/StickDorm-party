@@ -114,6 +114,8 @@ var settings_values := {
 var graphics_star_count := 28
 const SETTINGS_PATH := "user://stickdorm_settings.cfg"
 var splash_progress: ProgressBar
+var world_scale := 1.0
+var world_offset := Vector2.ZERO
 
 func _ready() -> void:
     rng.randomize()
@@ -122,24 +124,61 @@ func _ready() -> void:
     _apply_all_settings()
     _load_cosmetics()
     _build_ui()
+    _update_responsive_layout()
     _show_menu()
     _show_creator_splash()
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_signal("android_back_pressed"):
         platform.android_back_pressed.connect(_on_android_back_pressed)
-    _apply_safe_area_to_hud()
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_SIZE_CHANGED:
-        _apply_safe_area_to_hud()
+        _update_responsive_layout()
+
+func _calculate_world_transform(viewport_size: Vector2) -> Dictionary:
+    var safe_size := Vector2(maxf(1.0, viewport_size.x), maxf(1.0, viewport_size.y))
+    var factor := minf(safe_size.x / 1280.0, safe_size.y / 720.0)
+    return {
+        "scale": factor,
+        "offset": (safe_size - Vector2(1280.0, 720.0) * factor) * 0.5
+    }
+
+func _update_world_transform() -> void:
+    var transform_data := _calculate_world_transform(get_viewport_rect().size)
+    world_scale = float(transform_data.scale)
+    world_offset = transform_data.offset
+
+func _screen_to_world(screen_position: Vector2) -> Vector2:
+    return (screen_position - world_offset) / maxf(world_scale, 0.001)
+
+func _update_responsive_layout() -> void:
+    _update_world_transform()
+    if menu_panel:
+        menu_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        menu_panel.offset_left = 18.0
+        menu_panel.offset_top = 16.0
+        menu_panel.offset_right = -18.0
+        menu_panel.offset_bottom = -16.0
+    if pause_panel:
+        pause_panel.anchor_left = 0.5
+        pause_panel.anchor_top = 0.5
+        pause_panel.anchor_right = 0.5
+        pause_panel.anchor_bottom = 0.5
+        pause_panel.offset_left = -200.0
+        pause_panel.offset_top = -130.0
+        pause_panel.offset_right = 200.0
+        pause_panel.offset_bottom = 130.0
+    _apply_safe_area_to_hud()
+    queue_redraw()
 
 func _apply_safe_area_to_hud() -> void:
     if hud == null or sub_hud == null or pause_button == null:
         return
+    var viewport_size := get_viewport_rect().size
+    var safe := Rect2(Vector2.ZERO, viewport_size)
     var platform := get_node_or_null("/root/AndroidPlatform")
-    if platform == null or not platform.has_method("get_safe_area_rect"):
-        return
-    var safe: Rect2 = platform.get_safe_area_rect(Vector2(1280.0, 720.0))
+    if platform and platform.has_method("get_safe_area_rect"):
+        safe = platform.get_safe_area_rect(viewport_size)
     hud.position = safe.position + Vector2(24.0, 14.0)
     sub_hud.position = safe.position + Vector2(24.0, 52.0)
     pause_button.position = Vector2(safe.end.x - 169.0, safe.position.y + 14.0)
@@ -208,7 +247,16 @@ func _input(event: InputEvent) -> void:
         for i in range(selected_players):
             stick_positions.append(_touch_stick_position(i))
             ability_positions.append(_touch_ability_position(i))
-        var ability_player := input_router.handle_touch_event(event, selected_players, stick_positions, ability_positions)
+        var routed_event: InputEvent
+        if event is InputEventScreenTouch:
+            var touch_event := (event as InputEventScreenTouch).duplicate() as InputEventScreenTouch
+            touch_event.position = _screen_to_world(touch_event.position)
+            routed_event = touch_event
+        else:
+            var drag_event := (event as InputEventScreenDrag).duplicate() as InputEventScreenDrag
+            drag_event.position = _screen_to_world(drag_event.position)
+            routed_event = drag_event
+        var ability_player := input_router.handle_touch_event(routed_event, selected_players, stick_positions, ability_positions)
         if ability_player >= 0:
             ability_taps[ability_player] = true
 
@@ -220,6 +268,10 @@ func _unhandled_input(event: InputEvent) -> void:
         elif event.button_index == JOY_BUTTON_START:
             _show_pause()
     if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_F11 and not OS.has_feature("android"):
+            var current_mode := DisplayServer.window_get_mode()
+            DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if current_mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+            return
         var ability_player := input_router.ability_player_for_key(event.keycode)
         if ability_player >= 0 and ability_player < selected_players:
             ability_taps[ability_player] = true
@@ -234,8 +286,11 @@ func _build_ui() -> void:
     add_child(ui_layer)
 
     menu_panel = PanelContainer.new()
-    menu_panel.position = Vector2(18, 16)
-    menu_panel.size = Vector2(1244, 688)
+    menu_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_panel.offset_left = 18.0
+    menu_panel.offset_top = 16.0
+    menu_panel.offset_right = -18.0
+    menu_panel.offset_bottom = -16.0
     var menu_style := StyleBoxFlat.new()
     menu_style.bg_color = Color(0.075, 0.035, 0.18, 0.90)
     menu_style.border_color = Color("#c49aff")
@@ -251,8 +306,14 @@ func _build_ui() -> void:
     ui_layer.add_child(menu_panel)
 
     pause_panel = PanelContainer.new()
-    pause_panel.position = Vector2(440, 230)
-    pause_panel.size = Vector2(400, 260)
+    pause_panel.anchor_left = 0.5
+    pause_panel.anchor_top = 0.5
+    pause_panel.anchor_right = 0.5
+    pause_panel.anchor_bottom = 0.5
+    pause_panel.offset_left = -200.0
+    pause_panel.offset_top = -130.0
+    pause_panel.offset_right = 200.0
+    pause_panel.offset_bottom = 130.0
     pause_panel.visible = false
     ui_layer.add_child(pause_panel)
 
@@ -1106,10 +1167,14 @@ func _touch_slot(player_index: int) -> int:
     return 3 if selected_players == 2 and player_index == 1 else player_index
 
 func _get_touch_safe_rect() -> Rect2:
+    var viewport_size := get_viewport_rect().size
+    var screen_safe := Rect2(Vector2.ZERO, viewport_size)
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_method("get_safe_area_rect"):
-        return platform.get_safe_area_rect(Vector2(1280.0, 720.0), 22.0)
-    return Rect2(Vector2.ZERO, Vector2(1280.0, 720.0))
+        screen_safe = platform.get_safe_area_rect(viewport_size, 22.0)
+    var world_start := _screen_to_world(screen_safe.position)
+    var world_end := _screen_to_world(screen_safe.end)
+    return Rect2(world_start, world_end - world_start)
 
 func _touch_stick_position(player_index: int) -> Vector2:
     var safe := _get_touch_safe_rect()
@@ -2462,6 +2527,12 @@ func _draw_arena_backdrop() -> void:
         draw_circle(corners[i], 5.0, Color("#fff2c6"))
 
 func _draw() -> void:
+    # Fill the complete display first, then render the original 16:9 play space
+    # proportionally in the centre. This avoids stretching characters or physics.
+    var viewport_size := get_viewport_rect().size
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+    draw_rect(Rect2(Vector2.ZERO, viewport_size), Color("#10182b"))
+    draw_set_transform(world_offset, 0.0, Vector2.ONE * world_scale)
     draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color("#10182b"))
     if screen == Screen.MENU:
         _draw_menu_backdrop()
