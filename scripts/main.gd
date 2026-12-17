@@ -380,8 +380,15 @@ func _build_ui() -> void:
     splash_box.add_theme_constant_override("separation", 18)
     creator_splash.add_child(splash_box)
 
+    var splash_logo := TextureRect.new()
+    splash_logo.texture = load("res://assets/branding/stickdorm_wordmark.svg")
+    splash_logo.custom_minimum_size = Vector2(470.0, 141.0)
+    splash_logo.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+    splash_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    splash_box.add_child(splash_logo)
+
     var splash_title := Label.new()
-    splash_title.text = "✦  STICKDORM PARTY  ✦"
+    splash_title.text = "LOCAL MULTIPLAYER • 2–4 PLAYERS"
     splash_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     splash_title.add_theme_font_size_override("font_size", 42)
     splash_title.add_theme_color_override("font_color", Color("#9beaff"))
@@ -390,7 +397,7 @@ func _build_ui() -> void:
     splash_box.add_child(splash_title)
 
     var splash_subtitle := Label.new()
-    splash_subtitle.text = "A COSMIC LOCAL MULTIPLAYER PARTY"
+    splash_subtitle.text = "QUICK GAMES • PARTY CUP • COLOR CIRCUIT"
     splash_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     splash_subtitle.add_theme_font_size_override("font_size", 17)
     splash_subtitle.add_theme_color_override("font_color", Color("#d9d5ff"))
@@ -506,8 +513,15 @@ func _show_menu() -> void:
     header.alignment = BoxContainer.ALIGNMENT_CENTER
     header.add_theme_constant_override("separation", 14)
     box.add_child(header)
+    var logo := TextureRect.new()
+    logo.texture = load("res://assets/branding/stickdorm_wordmark.svg")
+    logo.custom_minimum_size = Vector2(300.0, 90.0)
+    logo.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+    logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    header.add_child(logo)
     var title := Label.new()
-    title.text = "STICKDORM  PARTY"
+    title.text = "LOCAL PARTY LOBBY"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.add_theme_font_size_override("font_size", 38)
     title.add_theme_color_override("font_color", Color("#fff0a8"))
@@ -655,6 +669,12 @@ func _show_menu() -> void:
     game_hint.add_theme_font_size_override("font_size", 12)
     game_hint.add_theme_color_override("font_color", Color("#c7b9ff"))
     game_header.add_child(game_hint)
+    var quick_button := Button.new()
+    quick_button.text = "QUICK PLAY  ▶"
+    quick_button.custom_minimum_size = Vector2(160, 46)
+    _style_party_button(quick_button, Color("#77e6a5"))
+    quick_button.pressed.connect(_start_quick_game)
+    game_header.add_child(quick_button)
     var game_grid := GridContainer.new()
     game_grid.columns = 3
     game_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -752,6 +772,14 @@ func _add_game_button(parent: Control, text_value: String, game_mode: Mode) -> v
     _style_party_button(button, accents[int(game_mode) % accents.size()])
     button.pressed.connect(_start_game.bind(game_mode))
     parent.add_child(button)
+
+func _start_quick_game() -> void:
+    var quick_modes: Array[int] = [Mode.ROOFTOP, Mode.METEOR, Mode.CROWN, Mode.BUMPER_RING, Mode.RELAY_CRATE, Mode.RICOCHET_DODGE, Mode.COLOR_PAD_FREEZE, Mode.GHOST_TAG, Mode.LASER_SWEEPER_HOP, Mode.GEM_HOARD, Mode.GHOST_LANTERN_TAG, Mode.WALL_BOUNCE_VOLLEY, Mode.SHOCKWAVE_STAND_OFF]
+    if selected_players == 2:
+        quick_modes.append(Mode.MIRROR_TUG)
+        quick_modes.append(Mode.TWIN_SWITCH)
+    quick_modes.shuffle()
+    _start_game(quick_modes[0])
 
 func _select_player_count(count: int) -> void:
     lobby_player_count = clampi(count, 2, 4)
