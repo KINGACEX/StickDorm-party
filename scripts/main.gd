@@ -2491,8 +2491,30 @@ func _draw() -> void:
         if not p.alive:
             continue
         var pos: Vector2 = p.pos
-        draw_circle(pos + Vector2(0, 20), 24.0, Color(0, 0, 0, 0.28))
-        draw_circle(pos, PLAYER_RADIUS, Color("#9cecff") if mode == Mode.GHOST_TAG and bool(p.is_ghost) else _player_color(i))
+        var body_colour := Color("#9cecff") if mode == Mode.GHOST_TAG and bool(p.is_ghost) else _player_color(i)
+        var run_phase := elapsed * 8.0 + float(i) * 1.25
+        var stride := sin(run_phase) * 5.0
+        var shoulder := pos + Vector2(0.0, 13.0)
+        var hip := pos + Vector2(0.0, 29.0)
+        var left_elbow := shoulder + Vector2(-12.0 - stride * 0.35, 7.0)
+        var left_hand := left_elbow + Vector2(-5.0 - stride * 0.45, 9.0)
+        var right_elbow := shoulder + Vector2(12.0 + stride * 0.35, 7.0)
+        var right_hand := right_elbow + Vector2(5.0 + stride * 0.45, 9.0)
+        var left_knee := hip + Vector2(-7.0 + stride * 0.45, 12.0)
+        var left_foot := left_knee + Vector2(-5.0 + stride, 10.0)
+        var right_knee := hip + Vector2(7.0 - stride * 0.45, 12.0)
+        var right_foot := right_knee + Vector2(5.0 - stride, 10.0)
+        draw_circle(pos + Vector2(0, 43), 22.0, Color(0, 0, 0, 0.28))
+        draw_line(shoulder, hip, body_colour.lightened(0.12), 8.0, true)
+        draw_line(shoulder, left_elbow, body_colour, 6.0, true)
+        draw_line(left_elbow, left_hand, body_colour, 5.0, true)
+        draw_line(shoulder, right_elbow, body_colour, 6.0, true)
+        draw_line(right_elbow, right_hand, body_colour, 5.0, true)
+        draw_line(hip, left_knee, body_colour, 7.0, true)
+        draw_line(left_knee, left_foot, body_colour.darkened(0.05), 6.0, true)
+        draw_line(hip, right_knee, body_colour, 7.0, true)
+        draw_line(right_knee, right_foot, body_colour.darkened(0.05), 6.0, true)
+        draw_circle(pos, PLAYER_RADIUS, body_colour)
         if mode == Mode.LASER_SWEEPER_HOP and float(p.hop_time) > 0.0:
             draw_arc(pos, PLAYER_RADIUS + 13.0, 0.0, TAU, 32, Color("#fff0a6"), 5.0)
             draw_circle(pos + Vector2(0, -25), 5.0 + 3.0 * sin(float(p.hop_time) * 10.0), Color("#fff0a6"))
