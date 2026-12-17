@@ -155,6 +155,9 @@ func _update_world_transform() -> void:
 func _screen_to_world(screen_position: Vector2) -> Vector2:
     return (screen_position - world_offset) / maxf(world_scale, 0.001)
 
+func _should_stack_menu(viewport_size: Vector2) -> bool:
+    return viewport_size.x < 1040.0
+
 func _update_responsive_layout() -> void:
     _update_world_transform()
     if menu_panel:
@@ -174,7 +177,7 @@ func _update_responsive_layout() -> void:
         pause_panel.offset_right = pause_width * 0.5
         pause_panel.offset_bottom = 130.0
     if menu_columns:
-        var compact_layout := get_viewport_rect().size.x < 1040.0
+        var compact_layout := _should_stack_menu(get_viewport_rect().size)
         menu_columns.vertical = compact_layout
         menu_columns.add_theme_constant_override("separation", 14 if compact_layout else 20)
         if menu_header:
@@ -454,6 +457,8 @@ func _show_creator_splash() -> void:
     )
 
 func _clear_panel() -> VBoxContainer:
+    menu_columns = null
+    menu_header = null
     for child in menu_panel.get_children():
         child.queue_free()
     var scroll := ScrollContainer.new()
@@ -669,6 +674,7 @@ func _show_menu() -> void:
     controls.add_theme_font_size_override("font_size", 11)
     controls.add_theme_color_override("font_color", Color("#bcb3df"))
     right.add_child(controls)
+    _update_responsive_layout()
 
 func menu_button_visibility(value: bool) -> void:
     pause_button.visible = value
