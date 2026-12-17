@@ -1640,9 +1640,10 @@ func _update_ghost_tag(delta: float) -> void:
         _finish_match("The runners escaped the ghost outbreak!")
 
 func _update_ghost_lantern_tag(delta: float) -> void:
+    var active_round_delta := minf(delta, maxf(0.0, match_time))
     match_time -= delta
     lantern_transfer_lock = maxf(0.0, lantern_transfer_lock - delta)
-    lantern_score_clock -= delta
+    lantern_score_clock -= active_round_delta
     while lantern_score_clock <= 0.0:
         if lantern_holder >= 0 and lantern_holder < players.size() and players[lantern_holder].alive:
             players[lantern_holder].score = int(players[lantern_holder].score) + 1
