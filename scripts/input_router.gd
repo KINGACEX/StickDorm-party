@@ -15,13 +15,32 @@ var touch_vectors: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, V
 var touch_origins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var touch_pointer_ids: Array[int] = [-1, -1, -1, -1]
 var touch_sensitivity := 1.0
+var joypad_slots: Dictionary = {}
+
+func sync_joypad_slots(connected_devices: Array, player_count: int) -> void:
+    for assigned_device in joypad_slots.keys():
+        if not connected_devices.has(int(assigned_device)):
+            joypad_slots.erase(assigned_device)
+    for device_value in connected_devices:
+        var device_id := int(device_value)
+        if joypad_slots.has(device_id):
+            continue
+        var used_slots: Array[int] = []
+        for slot_value in joypad_slots.values():
+            var slot := int(slot_value)
+            if slot < player_count:
+                used_slots.append(slot)
+        for player_index in range(player_count):
+            if not used_slots.has(player_index):
+                joypad_slots[device_id] = player_index
+                break
 
 func joypad_player_index(device_id: int, player_count: int) -> int:
-    var connected := Input.get_connected_joypads()
-    for i in range(mini(player_count, connected.size())):
-        if connected[i] == device_id:
-            return i
-    return -1
+    sync_joypad_slots(Input.get_connected_joypads(), player_count)
+    return int(joypad_slots.get(device_id, -1))
+
+func _exit_tree() -> void:
+    joypad_slots.clear()
 
 func resolve_direction(keyboard: Vector2, joystick: Vector2, touch: Vector2) -> Vector2:
     var direction := keyboard
@@ -90,13 +109,15 @@ func keyboard_direction(player_index: int) -> Vector2:
 
 func gamepad_direction(player_index: int) -> Vector2:
     var connected := Input.get_connected_joypads()
-    if player_index < 0 or player_index >= connected.size():
-        return Vector2.ZERO
-    var device_id: int = connected[player_index]
-    return Vector2(
-        Input.get_joy_axis(device_id, JOY_AXIS_LEFT_X),
-        Input.get_joy_axis(device_id, JOY_AXIS_LEFT_Y)
-    )
+    sync_joypad_slots(connected, touch_vectors.size())
+    for device_value in connected:
+        var device_id := int(device_value)
+        if int(joypad_slots.get(device_id, -1)) == player_index:
+            return Vector2(
+                Input.get_joy_axis(device_id, JOY_AXIS_LEFT_X),
+                Input.get_joy_axis(device_id, JOY_AXIS_LEFT_Y)
+            )
+    return Vector2.ZERO
 
 func player_direction(player_index: int) -> Vector2:
     if player_index < 0 or player_index >= touch_vectors.size():
