@@ -169,6 +169,37 @@ func _test_mode_result_regressions() -> void:
     main._award_match_points()
     _expect(main.match_points == [3, 3, 1, 0], "Laser Sweeper survivors tied on hits must share first place and award third place.")
 
+    # If no one survives, the draw message and placement awards must agree.
+    main.players = [
+        {"alive": false, "laser_hits": 3},
+        {"alive": false, "laser_hits": 3},
+        {"alive": false, "laser_hits": 3}
+    ]
+    main.elimination_order = [0, 1, 2]
+    main._award_match_points()
+    _expect(main.match_points == [3, 3, 3, 0], "A complete Laser Sweeper draw must award equal points to all players.")
+
+    main.mode = 3
+    main.players = [
+        {"alive": false, "pos": Vector2(400.0, 300.0)},
+        {"alive": false, "pos": Vector2(600.0, 300.0)},
+        {"alive": false, "pos": Vector2(800.0, 300.0)}
+    ]
+    main.match_time = 0.0
+    main.elimination_order = [0, 1, 2]
+    main._award_match_points()
+    _expect(main.match_points == [3, 3, 3, 0], "An empty Bumper Ring draw must not rank players by loop order.")
+
+    main.mode = 0
+    main.players = [
+        {"alive": false},
+        {"alive": false},
+        {"alive": false}
+    ]
+    main.elimination_order = [0, 1, 2]
+    main._award_match_points()
+    _expect(main.match_points == [3, 3, 3, 0], "A no-survivor Rooftop draw must award equal points.")
+
     # Colour-pad rankings prefer survivors, then safe rounds, then fewer misses.
     main.mode = 6
     main.players = [{"alive": true, "score": 4, "pad_misses": 1}, {"alive": true, "score": 3, "pad_misses": 0}, {"alive": false, "score": 5, "pad_misses": 0}]
