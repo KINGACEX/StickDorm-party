@@ -2378,8 +2378,6 @@ func _draw() -> void:
         return
 
     _draw_arena_backdrop()
-    draw_rect(ARENA, Color("#253552"), true)
-    draw_rect(ARENA, Color("#7188ac"), false, 5.0)
     if mode == Mode.ROOFTOP:
         for tile in tiles:
             if tile.gone:
