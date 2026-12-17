@@ -21,6 +21,7 @@ var player_controller := PlayerController.new()
 var screen := Screen.MENU
 var mode := Mode.ROOFTOP
 var selected_players := 4
+var lobby_player_count := 4
 var selected_character_indices := [0, 1, 2, 3]
 var character_selectors: Array[OptionButton] = []
 var color_selectors: Array[OptionButton] = []
@@ -141,7 +142,10 @@ func _apply_safe_area_to_hud() -> void:
 
 func _on_android_back_pressed() -> void:
     if screen == Screen.PLAYING:
-        _show_pause()
+        if get_tree().paused:
+            _resume_game()
+        else:
+            _show_pause()
     elif screen == Screen.RESULTS:
         _reload_to_menu()
     elif exit_dialog:
@@ -622,9 +626,12 @@ func _add_game_button(parent: Control, text_value: String, game_mode: Mode) -> v
     parent.add_child(button)
 
 func _select_player_count(count: int) -> void:
-    selected_players = count
+    lobby_player_count = clampi(count, 2, 4)
+    selected_players = lobby_player_count
+    settings_config.set_value("settings", "lobby_player_count", lobby_player_count)
+    _save_settings()
     _show_menu()
-    sub_hud.text = "%d players selected." % count
+    sub_hud.text = "%d players selected." % selected_players
 
 func _select_character(character_index: int, player_index: int) -> void:
     selected_character_indices[player_index] = character_index
@@ -676,6 +683,8 @@ func _load_settings() -> void:
     settings_config.load(SETTINGS_PATH)
     for key in settings_values.keys():
         settings_values[key] = settings_config.get_value("settings", key, settings_values[key])
+    lobby_player_count = clampi(int(settings_config.get_value("settings", "lobby_player_count", 4)), 2, 4)
+    selected_players = lobby_player_count
 
 func _save_settings() -> void:
     for key in settings_values.keys():
@@ -853,6 +862,8 @@ func _start_cup() -> void:
 func _show_pause() -> void:
     if screen != Screen.PLAYING or get_tree().paused:
         return
+    input_router.reset_touch()
+    ability_taps = [false, false, false, false]
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_method("set_keep_screen_on"):
         platform.set_keep_screen_on(false)
@@ -894,6 +905,8 @@ func _populate_pause_panel() -> void:
     box.add_child(back)
 
 func _resume_game() -> void:
+    input_router.reset_touch()
+    ability_taps = [false, false, false, false]
     pause_panel.visible = false
     get_tree().paused = false
     var platform := get_node_or_null("/root/AndroidPlatform")
@@ -1135,6 +1148,7 @@ func _update_players(delta: float) -> void:
             continue
         p = player_controller.tick_timers(p, delta)
 
+        var ability_pressed := _ability_just_pressed(i)
         if p.stun > 0.0:
             p = player_controller.apply_stun_braking(p, delta)
         else:
@@ -1148,7 +1162,7 @@ func _update_players(delta: float) -> void:
             if p.dash > 0.0:
                 speed = 420.0
             p = player_controller.apply_movement(p, direction, speed, delta)
-            if _ability_just_pressed(i) and p.ability_cd <= 0.0:
+            if ability_pressed and p.ability_cd <= 0.0:
                 players[i] = p
                 _use_ability(i)
                 p = players[i]
