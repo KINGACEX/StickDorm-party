@@ -7,7 +7,6 @@ extends Control
 
 var _clock := 0.0
 const INK := Color("#f5f7ff")
-const SOFT_INK := Color(0.86, 0.93, 1.0, 0.72)
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
