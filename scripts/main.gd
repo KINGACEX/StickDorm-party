@@ -90,12 +90,15 @@ var pause_button: Button
 var hud: Label
 var sub_hud: Label
 var exit_dialog: ConfirmationDialog
+var creator_splash: ColorRect
+var splash_progress: ProgressBar
 
 func _ready() -> void:
     rng.randomize()
     _load_cosmetics()
     _build_ui()
     _show_menu()
+    _show_creator_splash()
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_signal("android_back_pressed"):
         platform.android_back_pressed.connect(_on_android_back_pressed)
@@ -230,6 +233,52 @@ func _build_ui() -> void:
     sub_hud.add_theme_color_override("font_color", Color("#dce7f8"))
     ui_layer.add_child(sub_hud)
 
+    creator_splash = ColorRect.new()
+    creator_splash.color = Color("#070b20")
+    creator_splash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    creator_splash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    creator_splash.process_mode = Node.PROCESS_MODE_ALWAYS
+    ui_layer.add_child(creator_splash)
+
+    var splash_box := VBoxContainer.new()
+    splash_box.anchor_left = 0.5
+    splash_box.anchor_top = 0.5
+    splash_box.anchor_right = 0.5
+    splash_box.anchor_bottom = 0.5
+    splash_box.offset_left = -280.0
+    splash_box.offset_top = -150.0
+    splash_box.offset_right = 280.0
+    splash_box.offset_bottom = 150.0
+    splash_box.alignment = BoxContainer.ALIGNMENT_CENTER
+    splash_box.add_theme_constant_override("separation", 18)
+    creator_splash.add_child(splash_box)
+
+    var splash_title := Label.new()
+    splash_title.text = "✦  STICKDORM PARTY  ✦"
+    splash_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    splash_title.add_theme_font_size_override("font_size", 42)
+    splash_title.add_theme_color_override("font_color", Color("#9beaff"))
+    splash_title.add_theme_constant_override("outline_size", 3)
+    splash_title.add_theme_color_override("font_outline_color", Color("#583caa"))
+    splash_box.add_child(splash_title)
+
+    var splash_subtitle := Label.new()
+    splash_subtitle.text = "A COSMIC LOCAL MULTIPLAYER PARTY"
+    splash_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    splash_subtitle.add_theme_font_size_override("font_size", 17)
+    splash_subtitle.add_theme_color_override("font_color", Color("#d9d5ff"))
+    splash_box.add_child(splash_subtitle)
+
+    splash_progress = ProgressBar.new()
+    splash_progress.custom_minimum_size = Vector2(440.0, 18.0)
+    splash_progress.show_percentage = false
+    splash_progress.max_value = 100.0
+    splash_progress.value = 0.0
+    splash_box.add_child(splash_progress)
+
+    var splash_credit := _make_creator_credit(20)
+    splash_box.add_child(splash_credit)
+
     exit_dialog = ConfirmationDialog.new()
     exit_dialog.title = "Exit StickDorm Party?"
     exit_dialog.dialog_text = "Return to Android or stay in the game?"
@@ -238,6 +287,34 @@ func _build_ui() -> void:
     exit_dialog.process_mode = Node.PROCESS_MODE_ALWAYS
     exit_dialog.confirmed.connect(func() -> void: get_tree().quit())
     ui_layer.add_child(exit_dialog)
+
+func _make_creator_credit(font_size: int = 16) -> Label:
+    var credit := Label.new()
+    credit.text = "✦  MADE BY KING ACE HIMSELF  ✦"
+    credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    credit.add_theme_font_size_override("font_size", font_size)
+    credit.add_theme_color_override("font_color", Color("#9beaff"))
+    credit.add_theme_constant_override("outline_size", 2)
+    credit.add_theme_color_override("font_outline_color", Color("#7045c4"))
+    credit.add_theme_color_override("font_shadow_color", Color(0.22, 0.12, 0.48, 0.8))
+    credit.add_theme_constant_override("shadow_offset_x", 1)
+    credit.add_theme_constant_override("shadow_offset_y", 2)
+    return credit
+
+func _show_creator_splash() -> void:
+    if creator_splash == null or splash_progress == null:
+        return
+    creator_splash.visible = true
+    creator_splash.modulate.a = 1.0
+    splash_progress.value = 0.0
+    var tween := create_tween()
+    tween.tween_property(splash_progress, "value", 100.0, 1.6)
+    tween.tween_interval(0.18)
+    tween.tween_property(creator_splash, "modulate:a", 0.0, 0.35)
+    tween.tween_callback(func() -> void:
+        if is_instance_valid(creator_splash):
+            creator_splash.visible = false
+    )
 
 func _clear_panel() -> VBoxContainer:
     for child in menu_panel.get_children():
@@ -268,7 +345,12 @@ func _show_menu() -> void:
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.add_theme_font_size_override("font_size", 36)
     title.add_theme_color_override("font_color", Color("#ffe08a"))
+    title.add_theme_constant_override("outline_size", 2)
+    title.add_theme_color_override("font_outline_color", Color("#513b91"))
     box.add_child(title)
+
+    var creator_tag := _make_creator_credit(18)
+    box.add_child(creator_tag)
 
     var subtitle := Label.new()
     subtitle.text = "A colourful local multiplayer party collection"
@@ -469,6 +551,7 @@ func _show_pause() -> void:
     for child in pause_panel.get_children():
         child.queue_free()
     pause_panel.add_child(box)
+    box.add_child(_make_creator_credit(14))
     var title := Label.new()
     title.text = "PAUSED"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1580,6 +1663,7 @@ func _finish_match(message: String) -> void:
     hud.visible = false
     sub_hud.visible = false
     var box := _clear_panel()
+    box.add_child(_make_creator_credit(15))
     var title := Label.new()
     title.text = "ROUND RESULTS" if cup_active else "MATCH RESULTS"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1846,6 +1930,7 @@ func _advance_cup() -> void:
     hud.visible = false
     sub_hud.visible = false
     var box := _clear_panel()
+    box.add_child(_make_creator_credit(15))
     var title := Label.new()
     title.text = "PARTY CUP CHAMPION"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
