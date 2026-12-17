@@ -5,6 +5,7 @@ const PlayerController = preload("res://scripts/player_controller.gd")
 const Main = preload("res://scripts/main.gd")
 const CharacterData = preload("res://scripts/character_data.gd")
 const ColorCircuit = preload("res://scripts/color_circuit.gd")
+const ColorCircuitScene = preload("res://scenes/color_circuit.tscn")
 
 var failures: Array[String] = []
 
@@ -26,6 +27,7 @@ func _run() -> void:
     _test_additional_mode_edge_cases()
     _test_character_data()
     _test_color_circuit_rules()
+    await _test_color_circuit_scene()
     await _test_all_mode_launches()
     if failures.is_empty():
         print("REGRESSION TESTS: PASS")
@@ -331,6 +333,54 @@ func _test_color_circuit_rules() -> void:
     _expect(ColorCircuit.can_play_card({"color": -1, "kind": "wild", "value": -1}, top, 1), "A wild card must always be playable.")
     _expect(ColorCircuit.can_play_card({"color": 2, "kind": "skip", "value": -1}, {"color": 1, "kind": "skip", "value": -1}, 1), "Matching action types must be playable.")
     
+func _test_color_circuit_scene() -> void:
+    var game = ColorCircuitScene.instantiate()
+    game.player_count = 3
+    game.player_names = ["Pip", "Bramble", "Zuzu"]
+    root.add_child(game)
+    await process_frame
+    _expect(game.hands.size() == 3, "Color Circuit scene must initialize the requested local player count.")
+    _expect(game.hands[0].size() == 7 and game.hands[1].size() == 7 and game.hands[2].size() == 7, "Every Color Circuit player must start with seven cards.")
+    _expect(game.draw_pile.size() == 87, "The initial deal must leave the expected cards in the draw pile.")
+
+    game.hands = [
+        [{"color": 1, "kind": "skip", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
+        [{"color": 2, "kind": "number", "value": 4}],
+        [{"color": 3, "kind": "number", "value": 6}]
+    ]
+    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    game.current_color = 1
+    game.current_player = 0
+    game.awaiting_ready = false
+    game._play_card(0)
+    _expect(game.current_player == 2, "A Skip card must skip exactly one player in a three-player game.")
+
+    game.hands[2] = [{"color": -1, "kind": "wild", "value": -1}, {"color": 0, "kind": "number", "value": 2}]
+    game.current_player = 2
+    game.awaiting_ready = false
+    game._play_card(0)
+    _expect(game.choosing_color, "Playing a Wild card must open the colour-selection step.")
+    game._choose_color(3)
+    _expect(game.current_color == 3 and game.current_player == 0, "Wild colour selection must set the active colour and advance the turn.")
+
+    game.hands = [
+        [{"color": 1, "kind": "draw2", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
+        [{"color": 2, "kind": "number", "value": 4}],
+        [{"color": 3, "kind": "number", "value": 6}]
+    ]
+    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    game.current_color = 1
+    game.current_player = 0
+    game.awaiting_ready = false
+    game._play_card(0)
+    _expect(game.current_player == 1 and game.pending_draw == 2, "Draw Two must assign the penalty to the next player.")
+    var hand_before: int = game.hands[1].size()
+    game._reveal_turn()
+    game._draw_action()
+    _expect(game.hands[1].size() == hand_before + 2 and game.current_player == 2 and game.pending_draw == 0, "Draw Two must draw the correct amount and skip the penalized turn.")
+    game.queue_free()
+    await process_frame
+
 func _test_character_data() -> void:
     var roster: Array = CharacterData.ROSTER
     _expect(roster.size() == 4, "The original four-character roster must remain intact.")
