@@ -27,7 +27,7 @@ var root_box: VBoxContainer
 var title_label: Label
 var status_label: Label
 var turn_label: Label
-var discard_label: Label
+var discard_label: Button
 var opponents_label: Label
 var hand_grid: GridContainer
 var action_row: HBoxContainer
@@ -171,12 +171,12 @@ func _build_ui() -> void:
     discard_caption.text = "CIRCUIT TOP"
     discard_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     discard_stack.add_child(discard_caption)
-    discard_label = Label.new()
+    discard_label = Button.new()
     discard_label.custom_minimum_size = Vector2(142, 148)
-    discard_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    discard_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    discard_label.focus_mode = Control.FOCUS_NONE
+    discard_label.disabled = true
     discard_label.add_theme_font_size_override("font_size", 26)
-    discard_label.add_theme_color_override("font_color", Color.WHITE)
+    discard_label.add_theme_color_override("font_disabled_color", Color.WHITE)
     discard_label.add_theme_color_override("font_shadow_color", Color("#1b1630"))
     discard_label.add_theme_constant_override("shadow_offset_x", 2)
     discard_label.add_theme_constant_override("shadow_offset_y", 2)
@@ -261,10 +261,10 @@ func _refresh_ui() -> void:
         return
     var top: Dictionary = discard_pile.back()
     turn_label.text = "%s'S TURN" % player_names[current_player].to_upper()
+    turn_label.add_theme_color_override("font_color", player_colors[current_player])
     opponents_label.text = "   ".join(_opponent_summaries())
     discard_label.text = _card_name(top) + "\n" + COLORS[current_color]
-    discard_label.add_theme_stylebox_override("normal", _card_style(current_color))
-    discard_label.add_theme_color_override("font_color", Color.WHITE)
+    discard_label.add_theme_stylebox_override("disabled", _card_style(current_color))
     status_label.text = status_message
     draw_button.disabled = awaiting_ready or choosing_color or round_over
     draw_button.text = "＋\nDRAW %d" % pending_draw if pending_draw > 0 else "＋\nDRAW"
@@ -286,6 +286,8 @@ func _refresh_ui() -> void:
             var card_colour := int(card.color) if not wild else 0
             button.add_theme_stylebox_override("normal", _card_style(card_colour, wild))
             button.add_theme_stylebox_override("hover", _card_style(card_colour, wild))
+            button.add_theme_stylebox_override("disabled", _card_style(card_colour, wild))
+            button.add_theme_color_override("font_disabled_color", Color(1.0, 1.0, 1.0, 0.42))
             button.disabled = not can_play_card(card, top, current_color)
             button.pressed.connect(_play_card.bind(card_index))
             hand_grid.add_child(button)
