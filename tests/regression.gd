@@ -13,7 +13,8 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
-    if not ColorCircuit.can_instantiate():
+    var circuit_script: GDScript = ResourceLoader.load("res://scripts/color_circuit.gd") as GDScript
+    if circuit_script == null or not circuit_script.can_instantiate():
         push_error("Color Circuit script failed to compile; aborting regression suite.")
         quit(1)
         return
