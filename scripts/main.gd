@@ -3,6 +3,7 @@ extends Node2D
 const CharacterData = preload("res://scripts/character_data.gd")
 const InputRouter = preload("res://scripts/input_router.gd")
 const PlayerController = preload("res://scripts/player_controller.gd")
+const StickmanShowcase = preload("res://scripts/stickman_showcase.gd")
 const ARENA := Rect2(150, 100, 980, 520)
 const PLAYER_RADIUS := 22.0
 const PLAYER_COLORS := [Color("#4aa3ff"), Color("#f05b67"), Color("#69c779"), Color("#f3c94d")]
@@ -287,6 +288,9 @@ func _build_ui() -> void:
     splash_subtitle.add_theme_color_override("font_color", Color("#d9d5ff"))
     splash_box.add_child(splash_subtitle)
 
+    var loading_stickman := _make_stickman_visual("run", Vector2(300.0, 142.0), Color("#5de4ff"))
+    splash_box.add_child(loading_stickman)
+
     splash_progress = ProgressBar.new()
     splash_progress.custom_minimum_size = Vector2(440.0, 18.0)
     splash_progress.show_percentage = false
@@ -305,6 +309,16 @@ func _build_ui() -> void:
     exit_dialog.process_mode = Node.PROCESS_MODE_ALWAYS
     exit_dialog.confirmed.connect(func() -> void: get_tree().quit())
     ui_layer.add_child(exit_dialog)
+
+func _make_stickman_visual(style: String, minimum_size: Vector2, tint: Color) -> Control:
+    var visual := Control.new()
+    visual.set_script(StickmanShowcase)
+    visual.set("animation_style", style)
+    visual.set("accent_color", tint)
+    visual.custom_minimum_size = minimum_size
+    visual.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    return visual
 
 func _make_creator_credit(font_size: int = 16) -> Label:
     var credit := Label.new()
@@ -371,6 +385,7 @@ func _show_menu() -> void:
 
     var creator_tag := _make_creator_credit(18)
     box.add_child(creator_tag)
+    box.add_child(_make_stickman_visual("celebrate", Vector2(280.0, 126.0), Color("#ffd36a")))
 
     var subtitle := Label.new()
     subtitle.text = "A colourful local multiplayer party collection"
