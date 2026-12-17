@@ -612,7 +612,7 @@ func _add_game_button(parent: Control, text_value: String, game_mode: Mode) -> v
     var button := Button.new()
     var game_number := "%02d" % (int(game_mode) + 1)
     button.text = "%s  |  %s" % [game_number, text_value]
-    button.tooltip_text = text_value.split(String.chr(10)).join(" — ")
+    button.tooltip_text = text_value.replace(String.chr(10), " — ")
     button.custom_minimum_size = Vector2(0, 62)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.add_theme_font_size_override("font_size", 14)
@@ -2352,7 +2352,7 @@ func _draw_menu_backdrop() -> void:
         var x := float((i * 191 + 92) % 1280)
         var y := float((i * 107 + 55) % 580)
         var radius := 24.0 + float(i % 3) * 11.0
-        var tint := [Color("#ffe08a"), Color("#7cecff"), Color("#ff79ad"), Color("#a7ee83")][i % 4]
+        var tint: Color = [Color("#ffe08a"), Color("#7cecff"), Color("#ff79ad"), Color("#a7ee83")][i % 4]
         draw_arc(Vector2(x, y), radius, 0.25, 5.6, 40, Color(tint, 0.14), 3.0, true)
         draw_circle(Vector2(x + radius * 0.72, y - radius * 0.55), 3.0, Color(tint, 0.42))
     for i in range(32):
