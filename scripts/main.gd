@@ -2359,7 +2359,7 @@ func _draw_menu_backdrop() -> void:
         var x := float((i * 197 + 83) % 1280)
         var y := float((i * 113 + 41) % 620)
         var radius := 1.5 + float(i % 4) * 0.8
-        var tint := [Color("#ffe08a"), Color("#7cecff"), Color("#ff79ad"), Color("#a7ee83")][i % 4]
+        var tint: Color = [Color("#ffe08a"), Color("#7cecff"), Color("#ff79ad"), Color("#a7ee83")][i % 4]
         draw_circle(Vector2(x, y), radius, Color(tint, 0.28))
     draw_arc(Vector2(160, 350), 190.0, -1.2, 1.2, 64, Color("#a77cff", 0.22), 24.0, true)
     draw_arc(Vector2(1120, 340), 210.0, 1.9, 4.3, 64, Color("#50eaff", 0.15), 20.0, true)
