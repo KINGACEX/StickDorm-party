@@ -26,6 +26,7 @@ func _run() -> void:
     _test_main_control_compatibility()
     _test_responsive_layout()
     _test_responsive_menu_breakpoint()
+    _test_android_ui_input_and_branding()
     _test_ability_buffering()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
@@ -116,6 +117,11 @@ func _test_main_control_compatibility() -> void:
     _expect(main._ability_just_pressed(0), "A queued ability tap must be consumed.")
     _expect(not main._ability_just_pressed(0), "An ability tap must not repeat on the following frame.")
     main.free()
+
+func _test_android_ui_input_and_branding() -> void:
+    _expect(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", false)), "Android touch must be translated into GUI mouse events so menu buttons and controls are clickable.")
+    _expect(ResourceLoader.exists("res://assets/branding/stickdorm_wordmark.svg"), "The menu wordmark asset must be included in the project.")
+    _expect(ResourceLoader.exists("res://assets/branding/app_icon.svg"), "The Android launcher icon asset must be included in the project.")
 
 func _test_responsive_menu_breakpoint() -> void:
     var main := Main.new()
