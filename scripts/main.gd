@@ -350,6 +350,8 @@ func _clear_panel() -> VBoxContainer:
 
 func _show_menu() -> void:
     screen = Screen.MENU
+    if has_node("/root/MusicManager"):
+        get_node("/root/MusicManager").play_home_theme()
     menu_panel.visible = true
     pause_button.visible = false
     pause_panel.visible = false
@@ -798,6 +800,8 @@ func _start_game(game_mode: Mode) -> void:
         selected_players = 2
     mode = game_mode
     screen = Screen.PLAYING
+    if has_node("/root/MusicManager"):
+        get_node("/root/MusicManager").play_next_minigame_track()
     menu_panel.visible = false
     pause_button.visible = true
     hud.visible = true
@@ -1852,6 +1856,8 @@ func _finish_match(message: String) -> void:
         return
     screen = Screen.RESULTS
     result_text = message
+    if has_node("/root/MusicManager"):
+        get_node("/root/MusicManager").play_home_theme(0.8)
     _award_match_points()
     var platform := get_node_or_null("/root/AndroidPlatform")
     if platform and platform.has_method("set_keep_screen_on"):
