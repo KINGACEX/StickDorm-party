@@ -222,19 +222,19 @@ func _build_ui() -> void:
     add_child(ui_layer)
 
     menu_panel = PanelContainer.new()
-    menu_panel.position = Vector2(28, 24)
-    menu_panel.size = Vector2(1224, 672)
+    menu_panel.position = Vector2(18, 16)
+    menu_panel.size = Vector2(1244, 688)
     var menu_style := StyleBoxFlat.new()
-    menu_style.bg_color = Color(0.075, 0.045, 0.19, 0.94)
-    menu_style.border_color = Color("#a77cff")
+    menu_style.bg_color = Color(0.075, 0.035, 0.18, 0.90)
+    menu_style.border_color = Color("#c49aff")
     menu_style.set_border_width_all(2)
-    menu_style.set_corner_radius_all(24)
-    menu_style.content_margin_left = 22.0
-    menu_style.content_margin_right = 22.0
+    menu_style.set_corner_radius_all(28)
+    menu_style.content_margin_left = 24.0
+    menu_style.content_margin_right = 24.0
     menu_style.content_margin_top = 18.0
     menu_style.content_margin_bottom = 18.0
-    menu_style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
-    menu_style.shadow_size = 16
+    menu_style.shadow_color = Color(0.02, 0.01, 0.08, 0.52)
+    menu_style.shadow_size = 22
     menu_panel.add_theme_stylebox_override("panel", menu_style)
     ui_layer.add_child(menu_panel)
 
@@ -577,19 +577,25 @@ func _style_party_button(button: Button, accent: Color) -> void:
     button.add_theme_color_override("font_pressed_color", Color("#160c2d"))
     var normal := StyleBoxFlat.new()
     normal.bg_color = accent
-    normal.border_color = Color("#fff4df")
+    normal.border_color = Color("#fff8ed")
     normal.set_border_width_all(2)
-    normal.set_corner_radius_all(12)
-    normal.content_margin_left = 8.0
-    normal.content_margin_right = 8.0
-    normal.content_margin_top = 7.0
-    normal.content_margin_bottom = 7.0
+    normal.set_corner_radius_all(14)
+    normal.content_margin_left = 10.0
+    normal.content_margin_right = 10.0
+    normal.content_margin_top = 8.0
+    normal.content_margin_bottom = 8.0
+    normal.shadow_color = Color("#100725", 0.36)
+    normal.shadow_size = 4
+    normal.shadow_offset = Vector2(0.0, 3.0)
     var hover := normal.duplicate() as StyleBoxFlat
     hover.bg_color = accent.lightened(0.16)
-    hover.shadow_color = Color(accent, 0.35)
-    hover.shadow_size = 7
+    hover.border_color = Color.WHITE
+    hover.shadow_color = Color(accent, 0.48)
+    hover.shadow_size = 9
     var pressed := normal.duplicate() as StyleBoxFlat
     pressed.bg_color = accent.darkened(0.12)
+    pressed.shadow_size = 1
+    pressed.shadow_offset = Vector2.ZERO
     button.add_theme_stylebox_override("normal", normal)
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_stylebox_override("pressed", pressed)
@@ -2311,22 +2317,39 @@ func _update_hud() -> void:
         sub_hud.text = "Last player on the rooftop wins  |  " + "     ".join(player_lines)
 
 func _draw_menu_backdrop() -> void:
-    draw_rect(Rect2(0, 0, 1280, 720), Color("#21104f"), true)
-    for band in range(24):
-        var y := float(band) * 30.0
-        var t := float(band) / 23.0
-        var colour := Color("#321071").lerp(Color("#6412a8"), t)
-        draw_rect(Rect2(0, y, 1280, 31), colour, true)
-    draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(470, 0), Vector2(0, 720)]), Color(0.18, 0.10, 0.48, 0.42))
-    draw_colored_polygon(PackedVector2Array([Vector2(1280, 0), Vector2(1280, 720), Vector2(840, 720)]), Color(0.52, 0.08, 0.48, 0.20))
-    for i in range(18):
-        var x := float((i * 197 + 83) % 1280)
-        var y := float((i * 113 + 41) % 720)
-        var radius := 2.0 + float(i % 4)
+    # Original arcade-party stage: vivid violet depth with warm floor lights.
+    draw_rect(Rect2(0, 0, 1280, 720), Color("#170d3e"), true)
+    for band in range(36):
+        var y := float(band) * 20.0
+        var t := float(band) / 35.0
+        var colour := Color("#28105e").lerp(Color("#7020a8"), t)
+        draw_rect(Rect2(0, y, 1280, 21), colour, true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(390, 0), Vector2(0, 720)]), Color("#4523a0", 0.34))
+    draw_colored_polygon(PackedVector2Array([Vector2(1280, 0), Vector2(1280, 720), Vector2(900, 720)]), Color("#d52d91", 0.18))
+    # Soft spotlight cones and a layered stage floor.
+    draw_colored_polygon(PackedVector2Array([Vector2(180, 0), Vector2(480, 0), Vector2(760, 720), Vector2(470, 720)]), Color("#a67bff", 0.055))
+    draw_colored_polygon(PackedVector2Array([Vector2(850, 0), Vector2(1060, 0), Vector2(790, 720), Vector2(610, 720)]), Color("#56eaff", 0.045))
+    draw_rect(Rect2(0, 636, 1280, 84), Color("#160b36", 0.52), true)
+    draw_line(Vector2(0, 636), Vector2(1280, 636), Color("#e4a4ff", 0.24), 3.0, true)
+    for i in range(9):
+        var x := 48.0 + float(i) * 148.0
+        draw_arc(Vector2(x, 642), 34.0, PI, TAU, 28, Color("#ffca70", 0.16), 3.0, true)
+    # Decorative floating rings and confetti; deterministic for low-end devices.
+    for i in range(7):
+        var x := float((i * 191 + 92) % 1280)
+        var y := float((i * 107 + 55) % 580)
+        var radius := 24.0 + float(i % 3) * 11.0
         var tint := [Color("#ffe08a"), Color("#7cecff"), Color("#ff79ad"), Color("#a7ee83")][i % 4]
-        draw_circle(Vector2(x, y), radius, Color(tint, 0.30))
-    draw_arc(Vector2(190, 355), 190.0, -1.2, 1.2, 64, Color(0.55, 0.28, 1.0, 0.16), 22.0)
-    draw_arc(Vector2(1090, 340), 210.0, 1.9, 4.3, 64, Color(0.20, 0.85, 1.0, 0.10), 18.0)
+        draw_arc(Vector2(x, y), radius, 0.25, 5.6, 40, Color(tint, 0.14), 3.0, true)
+        draw_circle(Vector2(x + radius * 0.72, y - radius * 0.55), 3.0, Color(tint, 0.42))
+    for i in range(32):
+        var x := float((i * 197 + 83) % 1280)
+        var y := float((i * 113 + 41) % 620)
+        var radius := 1.5 + float(i % 4) * 0.8
+        var tint := [Color("#ffe08a"), Color("#7cecff"), Color("#ff79ad"), Color("#a7ee83")][i % 4]
+        draw_circle(Vector2(x, y), radius, Color(tint, 0.28))
+    draw_arc(Vector2(160, 350), 190.0, -1.2, 1.2, 64, Color("#a77cff", 0.22), 24.0, true)
+    draw_arc(Vector2(1120, 340), 210.0, 1.9, 4.3, 64, Color("#50eaff", 0.15), 20.0, true)
 
 func _draw_arena_backdrop() -> void:
     var floor_colour := Color("#284c71")
@@ -2354,6 +2377,30 @@ func _draw_arena_backdrop() -> void:
             floor_colour = Color("#35456e")
             trim_colour = Color("#8deaff")
     draw_rect(Rect2(0, 0, 1280, 720), Color("#17162e"), true)
+    if mode == Mode.WALL_BOUNCE_VOLLEY:
+        # Bright poolside court, inspired by toy-like party arenas but fully original.
+        draw_rect(Rect2(0, 0, 1280, 720), Color("#218b55"), true)
+        for i in range(24):
+            var leaf_x := float((i * 173 + 39) % 1280)
+            var leaf_y := float((i * 97 + 21) % 720)
+            draw_ellipse(Rect2(Vector2(leaf_x, leaf_y), Vector2(30.0, 11.0)), Color("#6bc66a", 0.22))
+        draw_rect(ARENA.grow(24.0), Color("#e7a83e"), true)
+        draw_rect(ARENA.grow(14.0), Color("#d84d78"), true)
+        draw_rect(ARENA, Color("#39a8d5"), true)
+        for row_index in range(12):
+            var y := ARENA.position.y + float(row_index) * 44.0
+            draw_line(Vector2(ARENA.position.x + 8.0, y), Vector2(ARENA.end.x - 8.0, y), Color("#d6f6ff", 0.10), 2.0, true)
+        for wave_index in range(18):
+            var x := ARENA.position.x + float(wave_index) * 56.0 + 18.0
+            var y := ARENA.position.y + float((wave_index * 31) % 490)
+            draw_arc(Vector2(x, y), 12.0, 0.2, 2.7, 16, Color("#e5fbff", 0.16), 2.0, true)
+        draw_rect(ARENA, Color("#b8f4ff", 0.78), false, 6.0)
+        draw_rect(Rect2(ARENA.position.x + 10.0, ARENA.position.y + 12.0, 38.0, ARENA.size.y - 24.0), Color("#f6fbff", 0.78), false, 3.0)
+        draw_rect(Rect2(ARENA.end.x - 48.0, ARENA.position.y + 12.0, 38.0, ARENA.size.y - 24.0), Color("#f6fbff", 0.78), false, 3.0)
+        draw_line(Vector2(640.0, ARENA.position.y + 8.0), Vector2(640.0, ARENA.end.y - 8.0), Color("#e9fbff", 0.22), 3.0, true)
+        for goal_y in [ARENA.position.y + 125.0, ARENA.end.y - 125.0]:
+            draw_arc(Vector2(640.0, goal_y), 48.0, 0.0, TAU, 48, Color("#e8fbff", 0.15), 3.0, true)
+        return
     draw_rect(ARENA.grow(18.0), Color(trim_colour, 0.16), true)
     draw_rect(ARENA, floor_colour, true)
     for row_index in range(9):
