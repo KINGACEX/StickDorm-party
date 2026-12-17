@@ -3,6 +3,7 @@ config_version=5
 
 [application]
 config/name="StickDorm Party"
+config/icon="res://assets/branding/app_icon.svg"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 run/max_fps=60
@@ -22,7 +23,7 @@ MusicManager="*res://autoloads/music_manager.gd"
 AndroidPlatform="*res://autoloads/android_platform_helper.gd"
 
 [input_devices]
-pointing/emulate_mouse_from_touch=false
+pointing/emulate_mouse_from_touch=true
 
 [rendering]
 textures/vram_compression/import_etc2_astc=true
