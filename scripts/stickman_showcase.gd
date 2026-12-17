@@ -41,9 +41,9 @@ func _draw_runner(center: Vector2, s: float) -> void:
     var stride := sin(phase) * 22.0 * s
     var lift := absf(cos(phase)) * 5.0 * s
     var bob := sin(phase * 2.0) * 2.8 * s
-    var hip := center + Vector2(0.0, 25.0 * s + bob - lift)
-    var shoulder := center + Vector2(0.0, -7.0 * s + bob - lift)
-    var head := center + Vector2(0.0, -34.0 * s + bob - lift)
+    var hip: Vector2 = center + Vector2(0.0, 25.0 * s + bob - lift)
+    var shoulder: Vector2 = center + Vector2(0.0, -7.0 * s + bob - lift)
+    var head: Vector2 = center + Vector2(0.0, -34.0 * s + bob - lift)
 
     for i in range(3):
         var alpha := 0.18 - float(i) * 0.045
@@ -51,19 +51,19 @@ func _draw_runner(center: Vector2, s: float) -> void:
         draw_line(center + Vector2(-75.0, y) * s, center + Vector2(-48.0, y) * s, Color(accent_color, alpha), 2.5 * s, true)
 
     _segment(hip, shoulder, 7.0 * s, INK)
-    var left_elbow := shoulder + Vector2(-18.0 - stride * 0.24, 10.0 * s)
-    var left_hand := left_elbow + Vector2(-10.0 - stride * 0.42, 15.0 * s)
-    var right_elbow := shoulder + Vector2(18.0 + stride * 0.24, 8.0 * s)
-    var right_hand := right_elbow + Vector2(10.0 + stride * 0.42, -14.0 * s)
+    var left_elbow: Vector2 = shoulder + Vector2(-18.0 - stride * 0.24, 10.0 * s)
+    var left_hand: Vector2 = left_elbow + Vector2(-10.0 - stride * 0.42, 15.0 * s)
+    var right_elbow: Vector2 = shoulder + Vector2(18.0 + stride * 0.24, 8.0 * s)
+    var right_hand: Vector2 = right_elbow + Vector2(10.0 + stride * 0.42, -14.0 * s)
     _segment(shoulder, left_elbow, 6.0 * s, INK)
     _segment(left_elbow, left_hand, 5.5 * s, INK)
     _segment(shoulder, right_elbow, 6.0 * s, INK)
     _segment(right_elbow, right_hand, 5.5 * s, INK)
 
-    var left_knee := hip + Vector2(-12.0 * s + stride * 0.30, 22.0 * s)
-    var left_foot := left_knee + Vector2(-8.0 * s + stride * 0.62, 18.0 * s + lift * 0.35)
-    var right_knee := hip + Vector2(12.0 * s - stride * 0.30, 22.0 * s)
-    var right_foot := right_knee + Vector2(8.0 * s - stride * 0.62, 18.0 * s + (5.0 * s - lift * 0.35))
+    var left_knee: Vector2 = hip + Vector2(-12.0 * s + stride * 0.30, 22.0 * s)
+    var left_foot: Vector2 = left_knee + Vector2(-8.0 * s + stride * 0.62, 18.0 * s + lift * 0.35)
+    var right_knee: Vector2 = hip + Vector2(12.0 * s - stride * 0.30, 22.0 * s)
+    var right_foot: Vector2 = right_knee + Vector2(8.0 * s - stride * 0.62, 18.0 * s + (5.0 * s - lift * 0.35))
     _segment(hip, left_knee, 7.0 * s, INK)
     _segment(left_knee, left_foot, 6.0 * s, INK)
     _segment(hip, right_knee, 7.0 * s, INK)
@@ -75,24 +75,24 @@ func _draw_runner(center: Vector2, s: float) -> void:
 func _draw_celebrator(center: Vector2, s: float) -> void:
     var bounce := sin(_clock * 3.8) * 4.0 * s
     var wave := sin(_clock * 5.0) * 7.0 * s
-    var hip := center + Vector2(0.0, 25.0 * s + bounce)
-    var shoulder := center + Vector2(0.0, -7.0 * s + bounce)
-    var head := center + Vector2(0.0, -34.0 * s + bounce)
+    var hip: Vector2 = center + Vector2(0.0, 25.0 * s + bounce)
+    var shoulder: Vector2 = center + Vector2(0.0, -7.0 * s + bounce)
+    var head: Vector2 = center + Vector2(0.0, -34.0 * s + bounce)
 
     _segment(hip, shoulder, 7.0 * s, INK)
-    var left_elbow := shoulder + Vector2(-20.0 * s, -24.0 * s)
-    var left_hand := left_elbow + Vector2(-9.0 * s, -15.0 * s - wave)
-    var right_elbow := shoulder + Vector2(20.0 * s, -24.0 * s)
-    var right_hand := right_elbow + Vector2(9.0 * s, -15.0 * s + wave)
+    var left_elbow: Vector2 = shoulder + Vector2(-20.0 * s, -24.0 * s)
+    var left_hand: Vector2 = left_elbow + Vector2(-9.0 * s, -15.0 * s - wave)
+    var right_elbow: Vector2 = shoulder + Vector2(20.0 * s, -24.0 * s)
+    var right_hand: Vector2 = right_elbow + Vector2(9.0 * s, -15.0 * s + wave)
     _segment(shoulder, left_elbow, 6.0 * s, INK)
     _segment(left_elbow, left_hand, 5.5 * s, INK)
     _segment(shoulder, right_elbow, 6.0 * s, INK)
     _segment(right_elbow, right_hand, 5.5 * s, INK)
 
-    var left_knee := hip + Vector2(-15.0 * s, 23.0 * s)
-    var left_foot := left_knee + Vector2(-8.0 * s, 18.0 * s)
-    var right_knee := hip + Vector2(15.0 * s, 23.0 * s)
-    var right_foot := right_knee + Vector2(11.0 * s, 16.0 * s + sin(_clock * 3.8) * 3.0 * s)
+    var left_knee: Vector2 = hip + Vector2(-15.0 * s, 23.0 * s)
+    var left_foot: Vector2 = left_knee + Vector2(-8.0 * s, 18.0 * s)
+    var right_knee: Vector2 = hip + Vector2(15.0 * s, 23.0 * s)
+    var right_foot: Vector2 = right_knee + Vector2(11.0 * s, 16.0 * s + sin(_clock * 3.8) * 3.0 * s)
     _segment(hip, left_knee, 7.0 * s, INK)
     _segment(left_knee, left_foot, 6.0 * s, INK)
     _segment(hip, right_knee, 7.0 * s, INK)
@@ -103,7 +103,7 @@ func _draw_celebrator(center: Vector2, s: float) -> void:
 
     for i in range(6):
         var angle := _clock * 0.45 + TAU * float(i) / 6.0
-        var point := center + Vector2(cos(angle) * 65.0, sin(angle) * 39.0 - 5.0) * s
+        var point: Vector2 = center + Vector2(cos(angle) * 65.0, sin(angle) * 39.0 - 5.0) * s
         var pulse := 0.65 + 0.35 * sin(_clock * 4.0 + float(i))
         draw_circle(point, (2.2 + pulse * 1.6) * s, Color(accent_color, 0.45 + pulse * 0.4))
 
@@ -135,7 +135,7 @@ func _head(point: Vector2, s: float) -> void:
             draw_circle(point + Vector2(13, -9) * s, 2.0 * s, Color("#fff0c9"))
 
 func _shoe(point: Vector2, direction: Vector2, s: float) -> void:
-    var end := point + Vector2(12.0 * direction.x, 2.0) * s
+    var end: Vector2 = point + Vector2(12.0 * direction.x, 2.0) * s
     draw_line(point, end, accent_color, 5.0 * s, true)
 
 func _draw_party(center: Vector2, s: float) -> void:
@@ -146,23 +146,23 @@ func _draw_party(center: Vector2, s: float) -> void:
     for i in range(4):
         var phase := _clock * 3.4 + float(i) * 1.1
         var bob := sin(phase) * 5.0 * s
-        var hip := center + (offsets[i] + Vector2(0, 40 + bob)) * s
-        var shoulder := center + (offsets[i] + Vector2(0, 5 + bob)) * s
-        var head := center + (offsets[i] + Vector2(0, -25 + bob)) * s
+        var hip: Vector2 = center + (offsets[i] + Vector2(0, 40 + bob)) * s
+        var shoulder: Vector2 = center + (offsets[i] + Vector2(0, 5 + bob)) * s
+        var head: Vector2 = center + (offsets[i] + Vector2(0, -25 + bob)) * s
         var arm_wave := sin(phase * 1.4) * 12.0 * s
-        var left_elbow := shoulder + Vector2(-16, -13 + arm_wave) * s
-        var left_hand := left_elbow + Vector2(-9, -13 - arm_wave * 0.25) * s
-        var right_elbow := shoulder + Vector2(16, -15 - arm_wave) * s
-        var right_hand := right_elbow + Vector2(9, -13 + arm_wave * 0.25) * s
+        var left_elbow: Vector2 = shoulder + Vector2(-16, -13 + arm_wave) * s
+        var left_hand: Vector2 = left_elbow + Vector2(-9, -13 - arm_wave * 0.25) * s
+        var right_elbow: Vector2 = shoulder + Vector2(16, -15 - arm_wave) * s
+        var right_hand: Vector2 = right_elbow + Vector2(9, -13 + arm_wave * 0.25) * s
         _segment(hip, shoulder, 6.0 * s, colours[i])
         _segment(shoulder, left_elbow, 5.0 * s, colours[i])
         _segment(left_elbow, left_hand, 4.5 * s, colours[i])
         _segment(shoulder, right_elbow, 5.0 * s, colours[i])
         _segment(right_elbow, right_hand, 4.5 * s, colours[i])
-        var left_knee := hip + Vector2(-9, 17) * s
-        var left_foot := left_knee + Vector2(-8 + sin(phase) * 4.0, 16) * s
-        var right_knee := hip + Vector2(9, 17) * s
-        var right_foot := right_knee + Vector2(8 - sin(phase) * 4.0, 16) * s
+        var left_knee: Vector2 = hip + Vector2(-9, 17) * s
+        var left_foot: Vector2 = left_knee + Vector2(-8 + sin(phase) * 4.0, 16) * s
+        var right_knee: Vector2 = hip + Vector2(9, 17) * s
+        var right_foot: Vector2 = right_knee + Vector2(8 - sin(phase) * 4.0, 16) * s
         _segment(hip, left_knee, 6.0 * s, colours[i])
         _segment(left_knee, left_foot, 5.0 * s, colours[i])
         _segment(hip, right_knee, 6.0 * s, colours[i])
@@ -178,5 +178,5 @@ func _draw_party(center: Vector2, s: float) -> void:
             draw_arc(head + Vector2(0, -1) * s, 18.0 * s, PI, TAU, 24, Color("#fff0a8"), 3.0 * s, true)
     for i in range(10):
         var angle := _clock * 0.35 + TAU * float(i) / 10.0
-        var sparkle := center + Vector2(cos(angle) * (125.0 + float(i % 3) * 7.0), sin(angle) * 68.0 - 5.0) * s
+        var sparkle: Vector2 = center + Vector2(cos(angle) * (125.0 + float(i % 3) * 7.0), sin(angle) * 68.0 - 5.0) * s
         draw_circle(sparkle, (2.0 + float(i % 2)) * s, Color(colours[i % 4], 0.72))
