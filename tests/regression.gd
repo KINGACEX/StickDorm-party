@@ -17,6 +17,7 @@ func _run() -> void:
     _test_touch_routing()
     _test_player_controller()
     _test_main_control_compatibility()
+    _test_ability_buffering()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
     _test_character_data()
@@ -102,6 +103,26 @@ func _test_main_control_compatibility() -> void:
     main.ability_taps[0] = true
     _expect(main._ability_just_pressed(0), "A queued ability tap must be consumed.")
     _expect(not main._ability_just_pressed(0), "An ability tap must not repeat on the following frame.")
+    main.free()
+
+func _test_ability_buffering() -> void:
+    var main := Main.new()
+    main.selected_players = 1
+    main.players = [{
+        "alive": true,
+        "stun": 1.0,
+        "ability_cd": 0.0,
+        "dash": 0.0,
+        "hop_time": 0.0,
+        "laser_lock": 0.0,
+        "character": {"id": "pip", "speed": 1.0, "weight": 1.0},
+        "pos": Vector2(640.0, 360.0),
+        "vel": Vector2.ZERO
+    }]
+    main.ability_taps[0] = true
+    main._update_players(0.016)
+    _expect(not main.ability_taps[0], "An ability tapped while stunned must be consumed instead of buffered.")
+    _expect(is_equal_approx(float(main.players[0].ability_cd), 0.0), "A stunned player must not trigger a buffered ability after the stun check.")
     main.free()
 
 func _test_tie_aware_scoring() -> void:
@@ -206,12 +227,24 @@ func _test_all_mode_launches() -> void:
     await process_frame
     for mode_index in range(15):
         main.selected_players = 4
+        main.lobby_player_count = 4
         main._start_game(mode_index)
         main._process(0.016)
         var expected_players := 2 if mode_index >= 11 else 4
+        if mode_index >= 11:
+            _expect(main.lobby_player_count == 4, "Starting a duel must not overwrite the saved lobby player-count preference.")
         _expect(main.screen == 1, "Every minigame must enter the playing state.")
         _expect(main.mode == mode_index, "Every minigame must retain its selected mode index.")
         _expect(main.players.size() == expected_players, "Every minigame must create the expected number of players.")
         _expect(main.players.size() >= 2, "Every minigame must start with at least two players.")
+    main.input_router.touch_pointer_ids[0] = 77
+    main.input_router.touch_vectors[0] = Vector2.RIGHT
+    main.ability_taps[0] = true
+    main._show_pause()
+    _expect(get_tree().paused, "Opening pause must pause the game tree.")
+    _expect(main.input_router.touch_pointer_ids[0] == -1 and main.input_router.touch_vectors[0] == Vector2.ZERO, "Opening pause must release all virtual joystick pointers.")
+    _expect(not main.ability_taps[0], "Opening pause must clear queued ability taps.")
+    main._on_android_back_pressed()
+    _expect(not get_tree().paused, "Android Back while paused must resume the match.")
     main.queue_free()
     await process_frame
