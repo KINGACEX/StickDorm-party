@@ -44,6 +44,9 @@ jobs:
           JAVA_HOME_PATH="$(dirname "$(dirname "$JAVA_BIN")")"
           test -x "$JAVA_HOME_PATH/bin/java"
           test -x "$ANDROID_HOME/platform-tools/adb"
+          # Godot 4.3 initializes Android EditorSettings defaults from these environment variables.
+          echo "JAVA_HOME=$JAVA_HOME_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
           export XDG_CONFIG_HOME="$CONFIG_HOME"
           echo "XDG_CONFIG_HOME=$CONFIG_HOME" >> "$GITHUB_ENV"
