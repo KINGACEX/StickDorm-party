@@ -2205,8 +2205,12 @@ func _players_tied(a: int, b: int) -> bool:
         return true
     match mode:
         Mode.BUMPER_RING:
+            if _alive_indices().is_empty():
+                return true
             return players[a].alive and players[b].alive and (match_time > 0.0 or is_equal_approx(players[a].pos.distance_squared_to(Vector2(640.0, 360.0)), players[b].pos.distance_squared_to(Vector2(640.0, 360.0))))
         Mode.LASER_SWEEPER_HOP:
+            if _alive_indices().is_empty():
+                return true
             return players[a].alive and players[b].alive and int(players[a].laser_hits) == int(players[b].laser_hits)
         Mode.GHOST_TAG:
             if match_time <= 0.0:
@@ -2227,6 +2231,8 @@ func _players_tied(a: int, b: int) -> bool:
         Mode.MIRROR_TUG:
             return result_text.contains("draw")
         _:
+            if _alive_indices().is_empty():
+                return true
             return players[a].alive and players[b].alive
 
 func _award_match_points() -> void:
