@@ -30,6 +30,8 @@ func _draw() -> void:
     draw_line(ground + Vector2(-88.0, 0.0) * scale_factor, ground + Vector2(88.0, 0.0) * scale_factor, Color(accent_color, 0.24), 2.0 * scale_factor, true)
     if animation_style == "celebrate":
         _draw_celebrator(center, scale_factor)
+    elif animation_style == "party":
+        _draw_party(center, scale_factor)
     else:
         _draw_runner(center, scale_factor)
 
@@ -119,3 +121,46 @@ func _head(point: Vector2, s: float) -> void:
 func _shoe(point: Vector2, direction: Vector2, s: float) -> void:
     var end := point + Vector2(12.0 * direction.x, 2.0) * s
     draw_line(point, end, accent_color, 5.0 * s, true)
+
+func _draw_party(center: Vector2, s: float) -> void:
+    draw_circle(center + Vector2(0, 17.0) * s, 112.0 * s, Color(accent_color, 0.07))
+    draw_arc(center + Vector2(0, 17.0) * s, 104.0 * s, 0.0, TAU, 64, Color(accent_color, 0.28), 2.0 * s, true)
+    var colours := [Color("#ff638c"), Color("#ffd34f"), Color("#65e5ff"), Color("#8ee77e")]
+    var offsets := [Vector2(-83, 8), Vector2(-28, -5), Vector2(32, -3), Vector2(84, 9)]
+    for i in range(4):
+        var phase := _clock * 3.4 + float(i) * 1.1
+        var bob := sin(phase) * 5.0 * s
+        var hip := center + (offsets[i] + Vector2(0, 40 + bob)) * s
+        var shoulder := center + (offsets[i] + Vector2(0, 5 + bob)) * s
+        var head := center + (offsets[i] + Vector2(0, -25 + bob)) * s
+        var arm_wave := sin(phase * 1.4) * 12.0 * s
+        var left_elbow := shoulder + Vector2(-16, -13 + arm_wave) * s
+        var left_hand := left_elbow + Vector2(-9, -13 - arm_wave * 0.25) * s
+        var right_elbow := shoulder + Vector2(16, -15 - arm_wave) * s
+        var right_hand := right_elbow + Vector2(9, -13 + arm_wave * 0.25) * s
+        _segment(hip, shoulder, 6.0 * s, colours[i])
+        _segment(shoulder, left_elbow, 5.0 * s, colours[i])
+        _segment(left_elbow, left_hand, 4.5 * s, colours[i])
+        _segment(shoulder, right_elbow, 5.0 * s, colours[i])
+        _segment(right_elbow, right_hand, 4.5 * s, colours[i])
+        var left_knee := hip + Vector2(-9, 17) * s
+        var left_foot := left_knee + Vector2(-8 + sin(phase) * 4.0, 16) * s
+        var right_knee := hip + Vector2(9, 17) * s
+        var right_foot := right_knee + Vector2(8 - sin(phase) * 4.0, 16) * s
+        _segment(hip, left_knee, 6.0 * s, colours[i])
+        _segment(left_knee, left_foot, 5.0 * s, colours[i])
+        _segment(hip, right_knee, 6.0 * s, colours[i])
+        _segment(right_knee, right_foot, 5.0 * s, colours[i])
+        draw_circle(head, 15.0 * s, colours[i])
+        draw_arc(head, 15.0 * s, 0.0, TAU, 32, Color.WHITE, 2.0 * s, true)
+        draw_circle(head + Vector2(-4.5, -1) * s, 1.8 * s, Color("#19203b"))
+        draw_circle(head + Vector2(4.5, -1) * s, 1.8 * s, Color("#19203b"))
+        draw_arc(head + Vector2(0, 3) * s, 4.0 * s, 0.2, PI - 0.2, 12, Color("#19203b"), 1.4 * s, true)
+        if i == 1:
+            draw_colored_polygon(PackedVector2Array([head + Vector2(-12, -10) * s, head + Vector2(-8, -22) * s, head + Vector2(0, -13) * s, head + Vector2(8, -22) * s, head + Vector2(12, -10) * s]), Color("#ffe08a"))
+        elif i == 3:
+            draw_arc(head + Vector2(0, -1) * s, 18.0 * s, PI, TAU, 24, Color("#fff0a8"), 3.0 * s, true)
+    for i in range(10):
+        var angle := _clock * 0.35 + TAU * float(i) / 10.0
+        var sparkle := center + Vector2(cos(angle) * (125.0 + float(i % 3) * 7.0), sin(angle) * 68.0 - 5.0) * s
+        draw_circle(sparkle, (2.0 + float(i % 2)) * s, Color(colours[i % 4], 0.72))
