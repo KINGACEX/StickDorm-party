@@ -135,6 +135,16 @@ func _test_tie_aware_scoring() -> void:
     main.players.append({"score": 0})
     main._award_match_points()
     _expect(main.match_points == [3, 3, 1, 0], "Tied first place must share three points and skip second place.")
+
+    main.players = [{"score": 10}, {"score": 5}]
+    main._award_match_points()
+    _expect(main.match_points == [3, 2, 0, 0], "A two-player match must award three and two points, not zero to second place.")
+    main.players = [{"score": 10}, {"score": 5}, {"score": 1}]
+    main._award_match_points()
+    _expect(main.match_points == [3, 2, 1, 0], "A three-player match must award three, two, and one points.")
+    main.players = [{"score": 10}, {"score": 10}, {"score": 1}]
+    main._award_match_points()
+    _expect(main.match_points == [3, 3, 1, 0], "A first-place tie in a three-player match must still award one point to third place.")
     main.players = [{"score": 10}, {"score": 5}, {"score": 5}, {"score": 0}]
     main._award_match_points()
     _expect(main.match_points == [3, 2, 2, 0], "Tied second place must share two points and skip third place.")
@@ -157,13 +167,13 @@ func _test_mode_result_regressions() -> void:
     main.elimination_order = [2]
     main.match_time = 0.0
     main._award_match_points()
-    _expect(main.match_points == [3, 3, 0, 0], "Laser Sweeper survivors tied on hits must share first place.")
+    _expect(main.match_points == [3, 3, 1, 0], "Laser Sweeper survivors tied on hits must share first place and award third place.")
 
     # Colour-pad rankings prefer survivors, then safe rounds, then fewer misses.
     main.mode = 6
     main.players = [{"alive": true, "score": 4, "pad_misses": 1}, {"alive": true, "score": 3, "pad_misses": 0}, {"alive": false, "score": 5, "pad_misses": 0}]
     main._award_match_points()
-    _expect(main.match_points == [3, 2, 0, 0], "Color Pad Freeze must rank survivors ahead of eliminated players.")
+    _expect(main.match_points == [3, 2, 1, 0], "Color Pad Freeze must rank survivors ahead of eliminated players and award third place.")
 
     # All runners still alive when time expires tie for first.
     main.mode = 7
