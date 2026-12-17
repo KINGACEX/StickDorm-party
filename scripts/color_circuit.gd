@@ -93,7 +93,7 @@ func _draw_from_pile() -> Dictionary:
     if draw_pile.is_empty():
         if discard_pile.size() <= 1:
             return {"color": rng.randi_range(0, 3), "kind": "number", "value": rng.randi_range(0, 9)}
-        var top := discard_pile.pop_back()
+        var top: Dictionary = discard_pile.pop_back()
         for card in discard_pile:
             draw_pile.append(card)
         discard_pile.clear()

@@ -13,6 +13,11 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
+    var circuit_script: GDScript = ResourceLoader.load("res://scripts/color_circuit.gd") as GDScript
+    if circuit_script == null or not circuit_script.can_instantiate():
+        push_error("Color Circuit script failed to compile; aborting regression suite.")
+        quit(1)
+        return
     _test_input_resolution()
     _test_keyboard_layouts()
     _test_ability_mappings()
@@ -341,7 +346,7 @@ func _test_color_circuit_scene() -> void:
     await process_frame
     _expect(game.hands.size() == 3, "Color Circuit scene must initialize the requested local player count.")
     _expect(game.hands[0].size() == 7 and game.hands[1].size() == 7 and game.hands[2].size() == 7, "Every Color Circuit player must start with seven cards.")
-    _expect(game.draw_pile.size() == 87, "The initial deal must leave the expected cards in the draw pile.")
+    _expect(game.draw_pile.size() == 94, "The 116-card deck must leave 94 cards after three seven-card hands and one discard.")
 
     game.hands = [
         [{"color": 1, "kind": "skip", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
