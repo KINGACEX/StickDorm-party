@@ -18,7 +18,7 @@ An original Godot 4 local multiplayer party-game collection for Android-first de
 - Ghost Lantern Tag: keep possession of a passing lantern to score seconds; contact transfers it to another player in a 60-second round.
 - Every minigame awards placement points: 1st = 3, 2nd = 2, 3rd = 1, 4th = 0. Tied players share the points for their tied position, and the next position is skipped. Two- and three-player matches use the first two or three values respectively.
 - Mirror Tug: two-player head-to-head core-pushing duel.
-- Twin Switch Sprint: two-player sequential checkpoint race with mirrored routes.
+- Twin Switch Sprint: two-player sequential checkpoint race with mirrored routes. Both Mirror Tug and Twin Switch Sprint now have a 75-second limit with deterministic score/position tiebreakers, preventing stalled matches.
 - Wall Bounce Volley: return a bouncing orb with a vertical paddle; first to five points wins.
 - Shockwave Stand-Off: use expanding shockwave rings to push opponents beyond the arena; first to three ring-outs wins.
 - Party Cup: a fixed three-round tournament (Crumbling Rooftop, Meteor Catch, and Hot Potato Crown) with cumulative placement points, tie sharing, and a final champion.
