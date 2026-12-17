@@ -222,8 +222,20 @@ func _build_ui() -> void:
     add_child(ui_layer)
 
     menu_panel = PanelContainer.new()
-    menu_panel.position = Vector2(320, 60)
-    menu_panel.size = Vector2(640, 600)
+    menu_panel.position = Vector2(28, 24)
+    menu_panel.size = Vector2(1224, 672)
+    var menu_style := StyleBoxFlat.new()
+    menu_style.bg_color = Color(0.075, 0.045, 0.19, 0.94)
+    menu_style.border_color = Color("#a77cff")
+    menu_style.set_border_width_all(2)
+    menu_style.set_corner_radius_all(24)
+    menu_style.content_margin_left = 22.0
+    menu_style.content_margin_right = 22.0
+    menu_style.content_margin_top = 18.0
+    menu_style.content_margin_bottom = 18.0
+    menu_style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+    menu_style.shadow_size = 16
+    menu_panel.add_theme_stylebox_override("panel", menu_style)
     ui_layer.add_child(menu_panel)
 
     pause_panel = PanelContainer.new()
@@ -367,77 +379,124 @@ func _show_menu() -> void:
     if has_node("/root/MusicManager"):
         get_node("/root/MusicManager").play_home_theme()
     menu_panel.visible = true
-    pause_button.visible = false
+    menu_button_visibility(false)
     pause_panel.visible = false
     hud.visible = false
-    sub_hud.visible = true
-    sub_hud.text = "Choose a player count and a mini-game."
+    sub_hud.visible = false
     var box := _clear_panel()
+    box.add_theme_constant_override("separation", 12)
 
+    var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
+    header.add_theme_constant_override("separation", 14)
+    box.add_child(header)
     var title := Label.new()
-    title.text = "STICKDORM PARTY"
+    title.text = "STICKDORM  PARTY"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 36)
-    title.add_theme_color_override("font_color", Color("#ffe08a"))
-    title.add_theme_constant_override("outline_size", 2)
-    title.add_theme_color_override("font_outline_color", Color("#513b91"))
-    box.add_child(title)
+    title.add_theme_font_size_override("font_size", 38)
+    title.add_theme_color_override("font_color", Color("#fff0a8"))
+    title.add_theme_constant_override("outline_size", 3)
+    title.add_theme_color_override("font_outline_color", Color("#5724a8"))
+    header.add_child(title)
+    var edition := Label.new()
+    edition.text = "LOCAL MULTIPLAYER  •  2–4 PLAYERS"
+    edition.add_theme_font_size_override("font_size", 15)
+    edition.add_theme_color_override("font_color", Color("#a9f7ff"))
+    header.add_child(edition)
+    box.add_child(_make_creator_credit(14))
 
-    var creator_tag := _make_creator_credit(18)
-    box.add_child(creator_tag)
-    box.add_child(_make_stickman_visual("celebrate", Vector2(280.0, 126.0), Color("#ffd36a")))
+    var columns := HBoxContainer.new()
+    columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    columns.add_theme_constant_override("separation", 20)
+    box.add_child(columns)
 
-    var subtitle := Label.new()
-    subtitle.text = "A colourful local multiplayer party collection"
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(subtitle)
+    var showcase := VBoxContainer.new()
+    showcase.custom_minimum_size = Vector2(310, 0)
+    showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    showcase.add_theme_constant_override("separation", 10)
+    columns.add_child(showcase)
+    var hero_title := Label.new()
+    hero_title.text = "PICK YOUR CREW"
+    hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hero_title.add_theme_font_size_override("font_size", 22)
+    hero_title.add_theme_color_override("font_color", Color("#ffcf79"))
+    showcase.add_child(hero_title)
+    showcase.add_child(_make_stickman_visual("party", Vector2(300.0, 260.0), Color("#70eaff")))
 
     var player_label := Label.new()
-    player_label.text = "PLAYERS"
+    player_label.text = "HOW MANY PLAYERS?"
     player_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(player_label)
-
-    var row := HBoxContainer.new()
-    row.alignment = BoxContainer.ALIGNMENT_CENTER
-    box.add_child(row)
+    player_label.add_theme_font_size_override("font_size", 16)
+    player_label.add_theme_color_override("font_color", Color("#e6d8ff"))
+    showcase.add_child(player_label)
+    var player_row := HBoxContainer.new()
+    player_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    player_row.add_theme_constant_override("separation", 8)
+    showcase.add_child(player_row)
     for count in [2, 3, 4]:
         var count_button := Button.new()
-        count_button.text = "%d Players" % count
-        count_button.custom_minimum_size = Vector2(145, 44)
+        count_button.text = "%dP" % count
+        count_button.custom_minimum_size = Vector2(82, 48)
+        _style_party_button(count_button, [Color("#ff4f91"), Color("#ff9d42"), Color("#ffd34f")][count - 2])
         count_button.pressed.connect(_select_player_count.bind(count))
-        row.add_child(count_button)
+        player_row.add_child(count_button)
+    var crew_note := Label.new()
+    crew_note.text = "Pip  •  Bramble  •  Zuzu  •  Mochi"
+    crew_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    crew_note.add_theme_font_size_override("font_size", 13)
+    crew_note.add_theme_color_override("font_color", Color("#c6baff"))
+    showcase.add_child(crew_note)
+    var settings_button := Button.new()
+    settings_button.text = "SETTINGS"
+    settings_button.custom_minimum_size = Vector2(0, 46)
+    _style_party_button(settings_button, Color("#53d8e8"))
+    settings_button.pressed.connect(_show_settings.bind(false))
+    showcase.add_child(settings_button)
 
+    var right := VBoxContainer.new()
+    right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    right.add_theme_constant_override("separation", 8)
+    columns.add_child(right)
     var character_label := Label.new()
-    character_label.text = "CHOOSE EACH PLAYER'S CHARACTER"
+    character_label.text = "BUILD YOUR PARTY  ·  CHARACTER / COLOUR / HEADGEAR"
     character_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(character_label)
+    character_label.add_theme_font_size_override("font_size", 17)
+    character_label.add_theme_color_override("font_color", Color("#a9f7ff"))
+    right.add_child(character_label)
 
     character_selectors.clear()
     color_selectors.clear()
     hat_selectors.clear()
     var character_row := HBoxContainer.new()
     character_row.alignment = BoxContainer.ALIGNMENT_CENTER
-    character_row.add_theme_constant_override("separation", 5)
-    box.add_child(character_row)
+    character_row.add_theme_constant_override("separation", 8)
+    right.add_child(character_row)
     for player_index in range(4):
         var slot_box := VBoxContainer.new()
-        slot_box.custom_minimum_size = Vector2(140, 0)
+        slot_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        slot_box.custom_minimum_size = Vector2(118, 0)
+        slot_box.add_theme_constant_override("separation", 4)
         character_row.add_child(slot_box)
-
+        var player_tag := Label.new()
+        player_tag.text = "PLAYER %d" % (player_index + 1)
+        player_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        player_tag.add_theme_font_size_override("font_size", 12)
+        player_tag.add_theme_color_override("font_color", PLAYER_COLORS[player_index])
+        slot_box.add_child(player_tag)
         var selector := OptionButton.new()
-        selector.custom_minimum_size = Vector2(138, 38)
+        selector.custom_minimum_size = Vector2(118, 34)
         selector.tooltip_text = "Character for Player %d" % (player_index + 1)
         for character_index in range(CharacterData.ROSTER.size()):
             var character: Dictionary = CharacterData.get_character(character_index)
-            selector.add_item("P%d: %s" % [player_index + 1, character.name])
+            selector.add_item(str(character.name))
         selector.select(selected_character_indices[player_index])
         selector.visible = player_index < selected_players
         selector.item_selected.connect(_select_character.bind(player_index))
         slot_box.add_child(selector)
         character_selectors.append(selector)
-
         var color_selector := OptionButton.new()
-        color_selector.custom_minimum_size = Vector2(138, 34)
+        color_selector.custom_minimum_size = Vector2(118, 32)
         color_selector.tooltip_text = "Player %d colour" % (player_index + 1)
         for color_name in COLOR_NAMES:
             color_selector.add_item(color_name)
@@ -446,78 +505,104 @@ func _show_menu() -> void:
         color_selector.item_selected.connect(_select_player_color.bind(player_index))
         slot_box.add_child(color_selector)
         color_selectors.append(color_selector)
-
         var hat_selector := OptionButton.new()
-        hat_selector.custom_minimum_size = Vector2(138, 34)
+        hat_selector.custom_minimum_size = Vector2(118, 32)
         hat_selector.tooltip_text = "Player %d headgear" % (player_index + 1)
         for hat_name in HAT_OPTIONS:
-            hat_selector.add_item("Hat: " + hat_name)
+            hat_selector.add_item(hat_name)
         hat_selector.select(player_hat_indices[player_index])
         hat_selector.visible = player_index < selected_players
         hat_selector.item_selected.connect(_select_player_hat.bind(player_index))
         slot_box.add_child(hat_selector)
         hat_selectors.append(hat_selector)
 
+    var game_header := HBoxContainer.new()
+    game_header.alignment = BoxContainer.ALIGNMENT_CENTER
+    game_header.add_theme_constant_override("separation", 12)
+    right.add_child(game_header)
     var game_label := Label.new()
-    game_label.text = "SELECT A MINI-GAME"
-    game_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(game_label)
+    game_label.text = "CHOOSE YOUR CHAOS"
+    game_label.add_theme_font_size_override("font_size", 20)
+    game_label.add_theme_color_override("font_color", Color("#ffe08a"))
+    game_header.add_child(game_label)
+    var game_hint := Label.new()
+    game_hint.text = "15 ORIGINAL MINI-GAMES"
+    game_hint.add_theme_font_size_override("font_size", 12)
+    game_hint.add_theme_color_override("font_color", Color("#c7b9ff"))
+    game_header.add_child(game_hint)
+    var game_grid := GridContainer.new()
+    game_grid.columns = 3
+    game_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    game_grid.add_theme_constant_override("h_separation", 9)
+    game_grid.add_theme_constant_override("v_separation", 8)
+    right.add_child(game_grid)
 
-    _add_game_button(box, "CRUMBLING ROOFTOP  ·  Survival", Mode.ROOFTOP)
-    _add_game_button(box, "METEOR CATCH  ·  Score attack", Mode.METEOR)
-    _add_game_button(box, "HOT POTATO CROWN  ·  Keep-away", Mode.CROWN)
-    _add_game_button(box, "BUMPER RING PUSH  ·  Knock rivals out", Mode.BUMPER_RING)
-    _add_game_button(box, "RELAY CRATE RUSH  ·  Collect and deliver", Mode.RELAY_CRATE)
-    _add_game_button(box, "RICOCHET DODGE  ·  Survive the bouncing discs", Mode.RICOCHET_DODGE)
-    _add_game_button(box, "COLOR PAD FREEZE  ·  Find the called colour", Mode.COLOR_PAD_FREEZE)
-    _add_game_button(box, "GHOST TAG  ·  Run, chase and infect", Mode.GHOST_TAG)
-    _add_game_button(box, "LASER SWEEPER HOP  ·  Time your jumps", Mode.LASER_SWEEPER_HOP)
-    _add_game_button(box, "GEM HOARD SCRAMBLE  ·  Collect the treasure", Mode.GEM_HOARD)
-    _add_game_button(box, "GHOST LANTERN TAG  ·  Hold the light", Mode.GHOST_LANTERN_TAG)
-    _add_game_button(box, "WALL BOUNCE VOLLEY  ·  Rally the orb", Mode.WALL_BOUNCE_VOLLEY)
-    _add_game_button(box, "SHOCKWAVE STAND-OFF  ·  Push rivals out", Mode.SHOCKWAVE_STAND_OFF)
+    _add_game_button(game_grid, "ROOFTOP\nSurvival", Mode.ROOFTOP)
+    _add_game_button(game_grid, "METEOR CATCH\nScore attack", Mode.METEOR)
+    _add_game_button(game_grid, "HOT POTATO\nCrown chase", Mode.CROWN)
+    _add_game_button(game_grid, "BUMPER RING\nKnock-out", Mode.BUMPER_RING)
+    _add_game_button(game_grid, "RELAY CRATE\nCollect + deliver", Mode.RELAY_CRATE)
+    _add_game_button(game_grid, "RICOCHET\nDodge discs", Mode.RICOCHET_DODGE)
+    _add_game_button(game_grid, "COLOUR PAD\nFreeze dash", Mode.COLOR_PAD_FREEZE)
+    _add_game_button(game_grid, "GHOST TAG\nChase + escape", Mode.GHOST_TAG)
+    _add_game_button(game_grid, "LASER HOP\nTiming test", Mode.LASER_SWEEPER_HOP)
+    _add_game_button(game_grid, "GEM HOARD\nTreasure rush", Mode.GEM_HOARD)
+    _add_game_button(game_grid, "LANTERN TAG\nHold the light", Mode.GHOST_LANTERN_TAG)
+    _add_game_button(game_grid, "WALL VOLLEY\nBounce battle", Mode.WALL_BOUNCE_VOLLEY)
+    _add_game_button(game_grid, "SHOCKWAVE\nStand-off", Mode.SHOCKWAVE_STAND_OFF)
     if selected_players == 2:
-        var duel_label := Label.new()
-        duel_label.text = "HEAD-TO-HEAD DUELS"
-        duel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        duel_label.add_theme_color_override("font_color", Color("#ffe08a"))
-        box.add_child(duel_label)
-        _add_game_button(box, "MIRROR TUG  ·  Push the core", Mode.MIRROR_TUG)
-        _add_game_button(box, "TWIN SWITCH SPRINT  ·  Race", Mode.TWIN_SWITCH)
+        _add_game_button(game_grid, "MIRROR TUG\nCore duel", Mode.MIRROR_TUG)
+        _add_game_button(game_grid, "TWIN SWITCH\nSprint race", Mode.TWIN_SWITCH)
 
     var cup_button := Button.new()
-    cup_button.text = "PARTY CUP  ·  3-round tournament"
-    cup_button.custom_minimum_size = Vector2(0, 58)
-    cup_button.add_theme_font_size_override("font_size", 18)
-    cup_button.add_theme_color_override("font_color", Color("#ffe08a"))
+    cup_button.text = "PARTY CUP  ·  THREE-ROUND TOURNAMENT"
+    cup_button.custom_minimum_size = Vector2(0, 48)
+    _style_party_button(cup_button, Color("#ffbd4a"))
     cup_button.pressed.connect(_start_cup)
-    box.add_child(cup_button)
-
-    var roster := Label.new()
-    roster.text = "Pip  ·  Bramble  ·  Zuzu  ·  Mochi"
-    roster.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    roster.add_theme_color_override("font_color", Color("#ffe08a"))
-    box.add_child(roster)
-
+    right.add_child(cup_button)
     var controls := Label.new()
-    controls.text = "P1 WASD + V   P2 Arrows + Right Ctrl\nP3 IJKL + U   P4 TFGH + R"
+    controls.text = "KEYBOARD  P1 WASD + V   •   P2 ARROWS + CTRL   •   P3 IJKL + U   •   P4 TFGH + R"
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    controls.add_theme_font_size_override("font_size", 13)
+    controls.add_theme_font_size_override("font_size", 11)
+    controls.add_theme_color_override("font_color", Color("#bcb3df"))
+    right.add_child(controls)
 
-    var settings_button := Button.new()
-    settings_button.text = "⚙  SETTINGS"
-    settings_button.custom_minimum_size = Vector2(0, 48)
-    settings_button.add_theme_font_size_override("font_size", 18)
-    settings_button.add_theme_color_override("font_color", Color("#9beaff"))
-    settings_button.pressed.connect(_show_settings.bind(false))
-    box.add_child(settings_button)
-    box.add_child(controls)
+func menu_button_visibility(value: bool) -> void:
+    pause_button.visible = value
 
-func _add_game_button(parent: VBoxContainer, text_value: String, game_mode: Mode) -> void:
+func _style_party_button(button: Button, accent: Color) -> void:
+    button.add_theme_font_size_override("font_size", 15)
+    button.add_theme_color_override("font_color", Color("#24153f"))
+    button.add_theme_color_override("font_hover_color", Color("#160c2d"))
+    button.add_theme_color_override("font_pressed_color", Color("#160c2d"))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = accent
+    normal.border_color = Color("#fff4df")
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(12)
+    normal.content_margin_left = 8.0
+    normal.content_margin_right = 8.0
+    normal.content_margin_top = 7.0
+    normal.content_margin_bottom = 7.0
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = accent.lightened(0.16)
+    hover.shadow_color = Color(accent, 0.35)
+    hover.shadow_size = 7
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = accent.darkened(0.12)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_stylebox_override("focus", hover)
+
+func _add_game_button(parent: Control, text_value: String, game_mode: Mode) -> void:
     var button := Button.new()
     button.text = text_value
     button.custom_minimum_size = Vector2(0, 58)
-    button.add_theme_font_size_override("font_size", 17)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.add_theme_font_size_override("font_size", 14)
+    var accents := [Color("#ff79ad"), Color("#63dfff"), Color("#ffc45e"), Color("#a7ee83"), Color("#b99aff")]
+    _style_party_button(button, accents[int(game_mode) % accents.size()])
     button.pressed.connect(_start_game.bind(game_mode))
     parent.add_child(button)
 
@@ -2225,14 +2310,74 @@ func _update_hud() -> void:
     else:
         sub_hud.text = "Last player on the rooftop wins  |  " + "     ".join(player_lines)
 
+func _draw_menu_backdrop() -> void:
+    draw_rect(Rect2(0, 0, 1280, 720), Color("#21104f"), true)
+    for band in range(24):
+        var y := float(band) * 30.0
+        var t := float(band) / 23.0
+        var colour := Color("#321071").lerp(Color("#6412a8"), t)
+        draw_rect(Rect2(0, y, 1280, 31), colour, true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(470, 0), Vector2(0, 720)]), Color(0.18, 0.10, 0.48, 0.42))
+    draw_colored_polygon(PackedVector2Array([Vector2(1280, 0), Vector2(1280, 720), Vector2(840, 720)]), Color(0.52, 0.08, 0.48, 0.20))
+    for i in range(18):
+        var x := float((i * 197 + 83) % 1280)
+        var y := float((i * 113 + 41) % 720)
+        var radius := 2.0 + float(i % 4)
+        var tint := [Color("#ffe08a"), Color("#7cecff"), Color("#ff79ad"), Color("#a7ee83")][i % 4]
+        draw_circle(Vector2(x, y), radius, Color(tint, 0.30))
+    draw_arc(Vector2(190, 355), 190.0, -1.2, 1.2, 64, Color(0.55, 0.28, 1.0, 0.16), 22.0)
+    draw_arc(Vector2(1090, 340), 210.0, 1.9, 4.3, 64, Color(0.20, 0.85, 1.0, 0.10), 18.0)
+
+func _draw_arena_backdrop() -> void:
+    var floor_colour := Color("#284c71")
+    var trim_colour := Color("#62e5e0")
+    match mode:
+        Mode.ROOFTOP:
+            floor_colour = Color("#315b78")
+            trim_colour = Color("#75e8dc")
+        Mode.METEOR, Mode.GEM_HOARD:
+            floor_colour = Color("#29265c")
+            trim_colour = Color("#9b8bff")
+        Mode.CROWN, Mode.GHOST_TAG, Mode.GHOST_LANTERN_TAG:
+            floor_colour = Color("#3d285e")
+            trim_colour = Color("#ff8bd0")
+        Mode.RELAY_CRATE, Mode.BUMPER_RING:
+            floor_colour = Color("#36534d")
+            trim_colour = Color("#c5f18a")
+        Mode.WALL_BOUNCE_VOLLEY, Mode.MIRROR_TUG, Mode.TWIN_SWITCH:
+            floor_colour = Color("#244e73")
+            trim_colour = Color("#ffd36e")
+        Mode.LASER_SWEEPER_HOP, Mode.SHOCKWAVE_STAND_OFF, Mode.RICOCHET_DODGE:
+            floor_colour = Color("#4b294b")
+            trim_colour = Color("#ff987b")
+        Mode.COLOR_PAD_FREEZE:
+            floor_colour = Color("#35456e")
+            trim_colour = Color("#8deaff")
+    draw_rect(Rect2(0, 0, 1280, 720), Color("#17162e"), true)
+    draw_rect(ARENA.grow(18.0), Color(trim_colour, 0.16), true)
+    draw_rect(ARENA, floor_colour, true)
+    for row_index in range(9):
+        var y := ARENA.position.y + float(row_index) * 58.0
+        draw_line(Vector2(ARENA.position.x + 5.0, y), Vector2(ARENA.end.x - 5.0, y), Color(1, 1, 1, 0.035), 2.0)
+    for col_index in range(15):
+        var x := ARENA.position.x + float(col_index) * 66.0
+        draw_line(Vector2(x, ARENA.position.y + 4.0), Vector2(x, ARENA.end.y - 4.0), Color(1, 1, 1, 0.025), 1.0)
+    draw_rect(ARENA, Color(trim_colour, 0.78), false, 5.0)
+    draw_rect(ARENA.grow(8.0), Color(1, 1, 1, 0.12), false, 2.0)
+    for i in range(4):
+        var corners := [ARENA.position + Vector2(18, 18), Vector2(ARENA.end.x - 18, ARENA.position.y + 18), ARENA.end - Vector2(18, 18), Vector2(ARENA.position.x + 18, ARENA.end.y - 18)]
+        draw_circle(corners[i], 5.0, Color("#fff2c6"))
+
 func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color("#10182b"))
     for i in range(graphics_star_count):
         var star_pos := Vector2(float((i * 173) % 1280), float((i * 97) % 720))
         draw_circle(star_pos, 2.0 + float(i % 3), Color(0.35, 0.48, 0.72, 0.18))
     if screen == Screen.MENU:
+        _draw_menu_backdrop()
         return
 
+    _draw_arena_backdrop()
     draw_rect(ARENA, Color("#253552"), true)
     draw_rect(ARENA, Color("#7188ac"), false, 5.0)
     if mode == Mode.ROOFTOP:
