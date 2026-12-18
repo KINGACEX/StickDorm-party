@@ -3,6 +3,12 @@ extends RefCounted
 ## Priority and dead-zone values intentionally preserve the original controls.
 
 const JOYSTICK_DEADZONE := 0.22
+## Touch stick tuning: a small dead zone stops resting thumbs from drifting and a
+## mild response curve keeps fine control near the centre of the stick.
+const TOUCH_DEADZONE := 0.16
+const TOUCH_RADIUS := 82.0
+const TOUCH_CURVE := 1.15
+const TOUCH_RECENTER_FACTOR := 1.7
 const ABILITY_KEYS := [KEY_V, KEY_CTRL, KEY_U, KEY_R]
 const KEY_LAYOUTS := [
     [KEY_A, KEY_D, KEY_W, KEY_S],
@@ -85,7 +91,22 @@ func handle_touch_event(event: InputEvent, player_count: int, stick_positions: A
     elif event is InputEventScreenDrag:
         for i in range(touch_pointer_ids.size()):
             if touch_pointer_ids[i] == event.index:
-                touch_vectors[i] = (((event.position - touch_origins[i]) / 82.0) * touch_sensitivity).limit_length(1.0)
+                var offset: Vector2 = event.position - touch_origins[i]
+                var distance: float = offset.length()
+                # Recentre the stick once the finger travels past the ring so the
+                # control never feels stuck at full deflection.
+                if distance > TOUCH_RADIUS * TOUCH_RECENTER_FACTOR:
+                    var pull: float = (distance - TOUCH_RADIUS * TOUCH_RECENTER_FACTOR) / maxf(1.0, distance)
+                    touch_origins[i] += offset * pull
+                    offset = event.position - touch_origins[i]
+                    distance = offset.length()
+                var magnitude: float = distance / TOUCH_RADIUS
+                if magnitude <= TOUCH_DEADZONE:
+                    touch_vectors[i] = Vector2.ZERO
+                else:
+                    var scaled := pow(clampf((magnitude - TOUCH_DEADZONE) / (1.0 - TOUCH_DEADZONE), 0.0, 1.0), TOUCH_CURVE)
+                    touch_vectors[i] = (offset / maxf(0.001, distance)) * scaled * touch_sensitivity
+                    touch_vectors[i] = touch_vectors[i].limit_length(1.0)
     return -1
 
 func keyboard_layout(player_index: int) -> Array:
