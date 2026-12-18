@@ -47,9 +47,10 @@ func _ready() -> void:
     var arcade_track := _load_mp3_asset("res://assets/audio/arcade_loop.mp3.b64")
     if arcade_track != null:
         _tracks.append(arcade_track)
-    else:
-        for i in range(1, 4):
-            _tracks.append(_make_track(i))
+    # Keep several distinct, locally synthesised loops in rotation so the
+    # single licensed arcade track never repeats every round.
+    for i in range(1, 4):
+        _tracks.append(_make_track(i))
     _refill_bag()
     _load_audio_levels()
 
@@ -81,42 +82,78 @@ func _ensure_bus(bus_name: String) -> void:
     AudioServer.set_bus_send(index, "Master")
 
 func _make_track(track_id: int) -> AudioStreamWAV:
+    var safe_id := clampi(track_id, 1, 3)
     var count := int(RATE * DURATION)
     var pcm := PackedByteArray()
     pcm.resize(count * 2)
+
+    # Three distinct arrangements: bright synth-pop, playful swing, and
+    # faster arcade energy. These are original procedural compositions.
     var roots := [110.0, 98.0, 130.81, 116.54]
-    var progression := [0, 3, 5, 4]
+    var progressions := [
+        [0, 5, 7, 3],
+        [0, 3, 8, 5],
+        [0, 7, 5, 9]
+    ]
     var major := [0, 2, 4, 7, 9, 7, 4, 2]
     var minor := [0, 3, 5, 7, 10, 7, 5, 3]
-    var melody: Array = minor if track_id == 2 else major
-    var root: float = roots[track_id]
-    var bpm: float = [104.0, 124.0, 132.0, 116.0][track_id]
-    var beat: float = 60.0 / bpm
+    var pentatonic := [0, 2, 5, 7, 9, 12, 9, 7]
+    var melody: Array = major if safe_id == 1 else (minor if safe_id == 2 else pentatonic)
+    var bpm: float = [0.0, 126.0, 116.0, 138.0][safe_id]
+    var beat := 60.0 / bpm
+    var root: float = roots[safe_id]
+
     for n in range(count):
         var t := float(n) / RATE
         var bar := int(t / (beat * 4.0)) % 4
         var local := fposmod(t, beat * 4.0)
-        var chord := root * pow(2.0, float(progression[bar]) / 12.0)
         var beat_time := fposmod(local, beat)
         var beat_index := int(local / beat)
-        var pad := (sin(TAU * chord * local) + 0.48 * sin(TAU * chord * 1.25 * local) + 0.32 * sin(TAU * chord * 1.5 * local)) * 0.10
-        var bass := sin(TAU * chord * 0.5 * beat_time) * exp(-beat_time * 5.0) * 0.22
-        var note: int = melody[(beat_index * 2 + int(local / (beat * 0.5))) % melody.size()]
-        var eighth := fposmod(local, beat * 0.5)
+        var eighth_index := int(local / (beat * 0.5))
+        var eighth_time := fposmod(local, beat * 0.5)
+        var chord := root * pow(2.0, float(progressions[safe_id - 1][bar]) / 12.0)
+
+        # Warm chord bed with a little harmonic movement.
+        var pad_phase := TAU * chord * local
+        var pad := (sin(pad_phase) + 0.34 * sin(pad_phase * 2.0) + 0.16 * sin(pad_phase * 3.0)) * 0.075
+
+        # Rounded bass pulse, retriggered each beat.
+        var bass_env := exp(-beat_time * 3.2)
+        var bass_phase := TAU * chord * 0.5 * beat_time
+        var bass := (sin(bass_phase) + 0.18 * sin(bass_phase * 2.0)) * bass_env * 0.19
+
+        # A short, bright lead motif with a soft second harmonic.
+        var note: int = melody[eighth_index % melody.size()]
         var lead_hz := chord * pow(2.0, float(note) / 12.0) * 2.0
-        var lead := sin(TAU * lead_hz * eighth) * exp(-eighth * 3.2) * 0.12
-        var kick_env := exp(-beat_time * 18.0)
-        var kick := sin(TAU * (48.0 + 42.0 * kick_env) * beat_time) * kick_env * 0.12
-        var texture := 0.0
-        if track_id == 1:
-            texture = sin(TAU * 880.0 * t) * 0.018
-        elif track_id == 2:
-            texture = sin(TAU * 660.0 * t) * 0.016
-        elif track_id == 3:
-            texture = sin(TAU * 990.0 * t) * 0.014
-        var edge := minf(1.0, minf(t / 0.045, (DURATION - t) / 0.045))
-        var sample := clampf((pad + bass + lead + kick + texture) * edge, -0.92, 0.92)
+        var lead_env := exp(-eighth_time * 4.0)
+        var lead_phase := TAU * lead_hz * eighth_time
+        var lead := (sin(lead_phase) + 0.22 * sin(lead_phase * 2.0)) * lead_env * 0.105
+
+        # Kick on each beat, with a deeper accent on the first beat of a bar.
+        var kick_env := exp(-beat_time * 20.0)
+        var kick_pitch := 48.0 + 52.0 * kick_env
+        var kick_gain := 0.13 if beat_index % 4 == 0 else 0.085
+        var kick := sin(TAU * kick_pitch * beat_time) * kick_env * kick_gain
+
+        # Snare-like backbeat and short noise hats; deterministic wave layers
+        # keep the loops reproducible and avoid runtime random-number work.
+        var snare := 0.0
+        if beat_index % 4 == 1 or beat_index % 4 == 3:
+            var snare_env := exp(-beat_time * 17.0)
+            var noise := sin(TAU * 947.0 * t) * sin(TAU * 1379.0 * t)
+            snare = (noise * 0.65 + sin(TAU * 185.0 * beat_time) * 0.35) * snare_env * 0.075
+
+        var hat_env := exp(-eighth_time * 42.0)
+        var hat := sin(TAU * 7200.0 * t) * hat_env * 0.025
+        if safe_id == 2:
+            # Slightly swung offbeats make the second loop feel more playful.
+            hat *= 0.55 if eighth_index % 2 == 0 else 1.0
+
+        var sparkle := sin(TAU * (lead_hz * 2.0) * eighth_time) * lead_env * 0.018
+        var edge := minf(1.0, minf(t / 0.035, (DURATION - t) / 0.035))
+        var sample := clampf((pad + bass + lead + kick + snare + hat + sparkle) * edge, -0.92, 0.92)
         pcm.encode_s16(n * 2, int(sample * 32767.0))
+
     var stream := AudioStreamWAV.new()
     stream.format = AudioStreamWAV.FORMAT_16_BITS
     stream.mix_rate = RATE
@@ -126,7 +163,6 @@ func _make_track(track_id: int) -> AudioStreamWAV:
     stream.loop_begin = 0
     stream.loop_end = count
     return stream
-
 
 func play_sfx(effect: String) -> void:
     if not ["ui_click", "score", "impact", "win", "draw"].has(effect):
