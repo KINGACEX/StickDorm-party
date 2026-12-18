@@ -185,6 +185,14 @@
 - [ ] Ability taps route to the correct player without releasing another player's joystick.
 - [ ] Touch routing safely bounds player slots when supplied position arrays are shorter than the selected player count.
 - [ ] Touch reset clears all active pointer assignments and vectors.
+- [x] Touch dead zone stops a resting thumb from drifting the player.
+- [x] A full length drag reaches full deflection and never exceeds it.
+- [x] The stick origin recentres when the finger travels past the ring.
+- [x] Turning bites harder than acceleration, and friction stops a released player.
+- [x] Every minigame starts with the round duration declared by its mode profile.
+- [x] Every minigame shows a unique name, objective and accent colour.
+- [x] Screen shake, hit stop, particles and floating text expire and stay inside their budgets.
+- [x] The regression runner fails when a test executes fewer assertions than its declared floor.
 - [ ] Player stun, ability, dash, hop and laser-lock timers decay and clamp at zero.
 - [ ] Player stun braking, acceleration and neutral friction retain their established rates.
 - [ ] Two-player touch layout keeps Player 2 in the diagonally opposite control slot.
