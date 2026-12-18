@@ -41,11 +41,36 @@ func _ready() -> void:
         add_child(voice)
         _sfx_voices.append(voice)
     _jingle.finished.connect(_on_jingle_finished)
-    _home = _make_track(0)
-    for i in range(1, 4):
-        _tracks.append(_make_track(i))
+    _home = _load_mp3_asset("res://assets/audio/main_menu_loop.mp3.b64")
+    if _home == null:
+        _home = _make_track(0)
+    var arcade_track := _load_mp3_asset("res://assets/audio/arcade_loop.mp3.b64")
+    if arcade_track != null:
+        _tracks.append(arcade_track)
+    else:
+        for i in range(1, 4):
+            _tracks.append(_make_track(i))
     _refill_bag()
     _load_audio_levels()
+
+func _load_mp3_asset(path: String) -> AudioStreamMP3:
+    if not FileAccess.file_exists(path):
+        push_warning("MusicManager: Optional music asset missing: " + path)
+        return null
+    var file := FileAccess.open(path, FileAccess.READ)
+    if file == null:
+        push_warning("MusicManager: Could not open music asset: " + path)
+        return null
+    var encoded := file.get_as_text().strip_edges()
+    file.close()
+    var bytes := Marshalls.base64_to_raw(encoded)
+    if bytes.size() < 1024:
+        push_warning("MusicManager: Music asset is empty or invalid: " + path)
+        return null
+    var stream := AudioStreamMP3.new()
+    stream.data = bytes
+    stream.loop = true
+    return stream
 
 func _ensure_bus(bus_name: String) -> void:
     if AudioServer.get_bus_index(bus_name) >= 0:
