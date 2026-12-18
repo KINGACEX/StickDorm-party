@@ -6,6 +6,7 @@ const Main = preload("res://scripts/main.gd")
 const CharacterData = preload("res://scripts/character_data.gd")
 const ColorCircuit = preload("res://scripts/color_circuit.gd")
 const ColorCircuitScene = preload("res://scenes/color_circuit.tscn")
+const MusicManager = preload("res://autoloads/music_manager.gd")
 
 var failures: Array[String] = []
 
@@ -28,6 +29,7 @@ func _run() -> void:
     _test_responsive_menu_breakpoint()
     _test_android_ui_input_and_branding()
     _test_licensed_music_assets()
+    await _test_procedural_music_library()
     _test_ability_buffering()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
@@ -137,6 +139,26 @@ func _test_licensed_music_assets() -> void:
             stream.data = raw
             stream.loop = true
             _expect(stream.data.size() > 1024 and stream.loop, "Licensed MP3 stream must be loop-enabled and retain its audio data.")
+
+func _test_procedural_music_library() -> void:
+    var manager := MusicManager.new()
+    root.add_child(manager)
+    for _frame in range(8):
+        await process_frame
+        if manager._tracks.size() >= 4:
+            break
+    _expect(manager._tracks.size() >= 4, "Music manager must provide the licensed arcade loop plus three original loops.")
+    if manager._tracks.size() >= 4:
+        var track_a := manager._tracks[1] as AudioStreamWAV
+        var track_b := manager._tracks[2] as AudioStreamWAV
+        var track_c := manager._tracks[3] as AudioStreamWAV
+        _expect(track_a != null and track_b != null and track_c != null, "All three additional arcade tracks must load as playable WAV streams.")
+        if track_a != null and track_b != null and track_c != null:
+            _expect(track_a.data.size() > 100000 and track_b.data.size() > 100000 and track_c.data.size() > 100000, "Each procedural loop must contain a full-length audio buffer.")
+            _expect(track_a.data != track_b.data and track_b.data != track_c.data, "The three procedural arcade tracks must have distinct arrangements and audio data.")
+            _expect(track_a.loop_mode == AudioStreamWAV.LOOP_FORWARD and track_b.loop_mode == AudioStreamWAV.LOOP_FORWARD and track_c.loop_mode == AudioStreamWAV.LOOP_FORWARD, "All original arcade tracks must loop forward.")
+    manager.queue_free()
+    await process_frame
 
 func _test_responsive_menu_breakpoint() -> void:
     var main := Main.new()
