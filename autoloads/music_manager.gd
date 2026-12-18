@@ -129,7 +129,7 @@ func _make_track(track_id: int) -> AudioStreamWAV:
 
 
 func play_sfx(effect: String) -> void:
-    if not ["ui_click", "score", "impact", "win", "draw"].has(effect):
+    if not ["ui_click", "score", "impact", "win", "draw", "jump", "countdown", "bump", "eliminate", "pickup"].has(effect):
         return
     if not _sfx_cache.has(effect):
         _sfx_cache[effect] = _make_sfx(effect)
@@ -155,6 +155,21 @@ func _make_sfx(effect: String) -> AudioStreamWAV:
     elif effect == "draw":
         duration = 0.34
         base_frequency = 392.0
+    elif effect == "jump":
+        duration = 0.15
+        base_frequency = 420.0
+    elif effect == "countdown":
+        duration = 0.09
+        base_frequency = 880.0
+    elif effect == "bump":
+        duration = 0.12
+        base_frequency = 190.0
+    elif effect == "eliminate":
+        duration = 0.36
+        base_frequency = 520.0
+    elif effect == "pickup":
+        duration = 0.14
+        base_frequency = 780.0
     var count := int(RATE * duration)
     var pcm := PackedByteArray()
     pcm.resize(count * 2)
@@ -182,6 +197,21 @@ func _make_sfx(effect: String) -> AudioStreamWAV:
             amplitude = 0.19
         elif effect == "draw":
             frequency = lerpf(392.0, 261.63, progress)
+            amplitude = 0.16
+        elif effect == "jump":
+            frequency = lerpf(420.0, 760.0, progress)
+            amplitude = 0.17
+        elif effect == "countdown":
+            frequency = 880.0
+            amplitude = 0.15
+        elif effect == "bump":
+            frequency = lerpf(190.0, 92.0, progress)
+            amplitude = 0.21
+        elif effect == "eliminate":
+            frequency = lerpf(520.0, 118.0, progress)
+            amplitude = 0.20
+        elif effect == "pickup":
+            frequency = lerpf(780.0, 1180.0, progress)
             amplitude = 0.16
         var attack := minf(1.0, t / 0.008)
         var release := pow(maxf(0.0, 1.0 - progress), 1.8)
