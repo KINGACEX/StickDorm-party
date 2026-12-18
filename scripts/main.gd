@@ -3,8 +3,12 @@ extends Node2D
 const CharacterData = preload("res://scripts/character_data.gd")
 const InputRouter = preload("res://scripts/input_router.gd")
 const PlayerController = preload("res://scripts/player_controller.gd")
+const GameFeel = preload("res://scripts/game_feel.gd")
+const ModeProfiles = preload("res://scripts/mode_profiles.gd")
 const StickmanShowcase = preload("res://scripts/stickman_showcase.gd")
 const ARENA := Rect2(150, 100, 980, 520)
+## Longest simulation step allowed in one frame, so a device hitch cannot teleport a player.
+const MAX_FRAME_STEP := 0.05
 const PLAYER_RADIUS := 22.0
 const PLAYER_COLORS := [Color("#4aa3ff"), Color("#f05b67"), Color("#69c779"), Color("#f3c94d")]
 const COLOR_NAMES := ["Coral Red", "Electric Blue", "Neon Mint", "Sun Gold", "Violet Pop", "Tangerine"]
@@ -17,6 +21,7 @@ enum Screen { MENU, PLAYING, RESULTS }
 
 var input_router := InputRouter.new()
 var player_controller := PlayerController.new()
+var game_feel := GameFeel.new()
 
 var screen := Screen.MENU
 var mode := Mode.ROOFTOP
@@ -86,6 +91,9 @@ const DUEL_SWITCH_ROUTES := [
 ]
 var rng := RandomNumberGenerator.new()
 var ability_taps := [false, false, false, false]
+var last_countdown_tick := -1
+var rooftop_collapse_clock := 6.0
+var rooftop_grace_period := 12.0
 const TOUCH_STICKS := [Vector2(105, 605), Vector2(1175, 605), Vector2(105, 115), Vector2(1175, 115)]
 const TOUCH_ABILITIES := [Vector2(270, 605), Vector2(1010, 605), Vector2(270, 115), Vector2(1010, 115)]
 
@@ -220,42 +228,53 @@ func _on_android_back_pressed() -> void:
         exit_dialog.popup_centered()
 
 func _process(delta: float) -> void:
+    game_feel.update(delta)
     if screen == Screen.PLAYING:
-        elapsed += delta
-        banner_time = maxf(0.0, banner_time - delta)
-        _update_players(delta)
+        if game_feel.hit_stop > 0.0:
+            # Heavy impact freeze: hold the simulation, keep the camera alive.
+            game_feel.hit_stop = maxf(0.0, game_feel.hit_stop - delta)
+            queue_redraw()
+            return
+        # Clamp the simulation step. A frame spike on a low memory Android device
+        # must not teleport players, collapse the whole floor or skip a round.
+        var step := minf(delta, MAX_FRAME_STEP)
+        elapsed += step
+        banner_time = maxf(0.0, banner_time - step)
+        match_time -= step
+        _update_countdown_feedback()
+        _update_players(step)
         _resolve_player_contacts()
         match mode:
             Mode.ROOFTOP:
-                _update_rooftop(delta)
+                _update_rooftop(step)
             Mode.METEOR:
-                _update_meteor(delta)
+                _update_meteor(step)
             Mode.CROWN:
-                _update_crown(delta)
+                _update_crown(step)
             Mode.BUMPER_RING:
-                _update_bumper_ring(delta)
+                _update_bumper_ring(step)
             Mode.RELAY_CRATE:
-                _update_relay_crate(delta)
+                _update_relay_crate(step)
             Mode.RICOCHET_DODGE:
-                _update_ricochet_dodge(delta)
+                _update_ricochet_dodge(step)
             Mode.COLOR_PAD_FREEZE:
-                _update_color_pad_freeze(delta)
+                _update_color_pad_freeze(step)
             Mode.GHOST_TAG:
-                _update_ghost_tag(delta)
+                _update_ghost_tag(step)
             Mode.LASER_SWEEPER_HOP:
-                _update_laser_sweeper_hop(delta)
+                _update_laser_sweeper_hop(step)
             Mode.GEM_HOARD:
-                _update_gem_hoard(delta)
+                _update_gem_hoard(step)
             Mode.GHOST_LANTERN_TAG:
-                _update_ghost_lantern_tag(delta)
+                _update_ghost_lantern_tag(step)
             Mode.WALL_BOUNCE_VOLLEY:
-                _update_wall_bounce_volley(delta)
+                _update_wall_bounce_volley(step)
             Mode.SHOCKWAVE_STAND_OFF:
-                _update_shockwave_stand_off(delta)
+                _update_shockwave_stand_off(step)
             Mode.MIRROR_TUG:
-                _update_mirror_tug(delta)
+                _update_mirror_tug(step)
             Mode.TWIN_SWITCH:
-                _update_twin_switch(delta)
+                _update_twin_switch(step)
         _check_match_end()
         _update_hud()
     queue_redraw()
@@ -1096,8 +1115,12 @@ func _start_game(game_mode: Mode) -> void:
     pause_button.visible = true
     hud.visible = true
     sub_hud.visible = true
+    hud.add_theme_color_override("font_color", ModeProfiles.accent(int(mode)))
     elapsed = 0.0
-    match_time = 45.0
+    match_time = ModeProfiles.duration(int(mode))
+    last_countdown_tick = -1
+    game_feel.reset()
+    rooftop_collapse_clock = 6.0
     spawn_clock = 0.4
     crown_fuse = 15.0
     bumper_ring_radius = 245.0
@@ -1143,22 +1166,18 @@ func _start_game(game_mode: Mode) -> void:
             var angle := -PI * 0.5 + TAU * float(i) / float(players.size())
             players[i].pos = Vector2(640.0, 360.0) + Vector2(cos(angle), sin(angle)) * 145.0
     elif mode == Mode.RELAY_CRATE:
-        match_time = 60.0
         for i in range(players.size()):
             players[i].pos = relay_goal_positions[i] + Vector2(0.0, 78.0 if i < 2 else -78.0)
         _spawn_relay_crate()
         _spawn_relay_crate()
     elif mode == Mode.RICOCHET_DODGE:
-        match_time = 50.0
         for i in range(players.size()):
             players[i].pos = SPAWNS[i]
     elif mode == Mode.COLOR_PAD_FREEZE:
-        match_time = 48.0
         color_pad_timer = 4.0
         color_pad_round = 1
         color_pad_target = rng.randi_range(0, COLOR_PAD_POSITIONS.size() - 1)
     elif mode == Mode.GHOST_TAG:
-        match_time = ghost_escape_time
         var first_ghost := rng.randi_range(0, players.size() - 1)
         players[first_ghost].is_ghost = true
         players[first_ghost].ghosted_at = 0.0
@@ -1166,16 +1185,13 @@ func _start_game(game_mode: Mode) -> void:
         banner = "%s IS THE FIRST GHOST!" % players[first_ghost].name.to_upper()
         banner_time = 1.8
     elif mode == Mode.LASER_SWEEPER_HOP:
-        match_time = 60.0
         laser_angle = rng.randf_range(0.0, TAU)
         for i in range(players.size()):
             players[i].pos = SPAWNS[i]
     elif mode == Mode.GEM_HOARD:
-        match_time = 60.0
         for i in range(players.size()):
             players[i].pos = SPAWNS[i]
     elif mode == Mode.GHOST_LANTERN_TAG:
-        match_time = 60.0
         lantern_holder = rng.randi_range(0, players.size() - 1)
         lantern_score_clock = 1.0
         for i in range(players.size()):
@@ -1183,7 +1199,6 @@ func _start_game(game_mode: Mode) -> void:
         banner = "%s STARTS WITH THE LANTERN!" % players[lantern_holder].name.to_upper()
         banner_time = 1.5
     elif mode == Mode.WALL_BOUNCE_VOLLEY:
-        match_time = 75.0
         players[0].pos = Vector2(ARENA.position.x + 54.0, 360.0)
         players[1].pos = Vector2(ARENA.end.x - 54.0, 360.0)
         duel_volley_points = [0, 0]
@@ -1191,7 +1206,6 @@ func _start_game(game_mode: Mode) -> void:
         duel_orb_pos = Vector2(640.0, 360.0)
         duel_orb_vel = Vector2(370.0 * (1.0 if rng.randf() < 0.5 else -1.0), rng.randf_range(-170.0, 170.0))
     elif mode == Mode.SHOCKWAVE_STAND_OFF:
-        match_time = 60.0
         players[0].pos = Vector2(430.0, 360.0)
         players[1].pos = Vector2(850.0, 360.0)
         shockwave_points = [0, 0]
@@ -1200,11 +1214,9 @@ func _start_game(game_mode: Mode) -> void:
         shockwave_time = [0.0, 0.0]
         shockwave_hit = [false, false]
     elif mode == Mode.MIRROR_TUG:
-        match_time = 75.0
         duel_orb_pos = Vector2(640, 360)
         duel_orb_vel = Vector2.ZERO
     elif mode == Mode.TWIN_SWITCH:
-        match_time = 75.0
         duel_switch_progress = [0, 0]
         duel_switch_points = [0, 0]
     _update_hud()
@@ -1234,6 +1246,9 @@ func _create_players() -> void:
             "is_ghost": false,
             "ghosted_at": -1.0,
             "hop_time": 0.0,
+            "hop_span": 0.0,
+            "hop_guard": 0.0,
+            "bump_lock": 0.0,
             "laser_lock": 0.0,
             "laser_hits": 0
         })
@@ -1354,6 +1369,14 @@ func _update_players(delta: float) -> void:
 
 func _use_ability(player_index: int) -> void:
     var p: Dictionary = players[player_index]
+    # Leap Guard: every ability becomes a short airborne leap that cannot be hit.
+    p.hop_guard = PlayerController.HOP_TIME
+    p.hop_time = PlayerController.HOP_TIME
+    p.hop_span = PlayerController.HOP_TIME
+    game_feel.ring(p.pos, Color("#9beaff"), 40.0, 0.34)
+    game_feel.shake(0.10)
+    if has_node("/root/MusicManager"):
+        get_node("/root/MusicManager").play_sfx("jump")
     if mode == Mode.SHOCKWAVE_STAND_OFF:
         p.ability_cd = 2.2
         shockwave_radius[player_index] = 0.0
@@ -1385,6 +1408,7 @@ func _use_ability(player_index: int) -> void:
     if mode == Mode.LASER_SWEEPER_HOP:
         p.ability_cd = 1.65
         p.hop_time = 0.58
+        p.hop_span = 0.58
         p.vel += Vector2(0.0, -35.0)
         players[player_index] = p
         return
@@ -1493,12 +1517,26 @@ func _resolve_player_contacts() -> void:
                         banner = "CROWN PASSED!"
                         banner_time = 0.55
                 else:
-                    a.vel -= normal * 65.0 / float(a.character.weight)
-                    b.vel += normal * 65.0 / float(b.character.weight)
+                    var relative_speed: float = (a.vel - b.vel).length()
+                    var push: float = 65.0 + relative_speed * 0.32
+                    a.vel -= normal * push / float(a.character.weight)
+                    b.vel += normal * push / float(b.character.weight)
+                    if relative_speed > 130.0 and a.bump_lock <= 0.0 and b.bump_lock <= 0.0:
+                        a.bump_lock = 0.35
+                        b.bump_lock = 0.35
+                        game_feel.shake(minf(0.20, relative_speed / 1500.0))
+                        game_feel.burst((a.pos + b.pos) * 0.5, Color("#dbe7ff"), 4, 140.0)
+                        if has_node("/root/MusicManager"):
+                            get_node("/root/MusicManager").play_sfx("bump")
                 players[i] = a
                 players[j] = b
 
 func _update_rooftop(delta: float) -> void:
+    if elapsed > rooftop_grace_period:
+        rooftop_collapse_clock -= delta
+        if rooftop_collapse_clock <= 0.0:
+            rooftop_collapse_clock = maxf(0.55, 2.3 - elapsed * 0.018)
+            _collapse_random_tile()
     for i in range(tiles.size()):
         var tile: Dictionary = tiles[i]
         if tile.gone:
@@ -1520,19 +1558,21 @@ func _update_rooftop(delta: float) -> void:
                 break
         if occupied == -1:
             p.alive = false
+            game_feel.shake(0.22)
+            game_feel.burst(p.pos, Color("#ff9fb4"), 10, 210.0)
+            game_feel.popup(p.pos, "OUT!", Color("#ff9fb4"))
             _trigger_haptic(35)
             if not elimination_order.has(i):
                 elimination_order.append(i)
         elif p.last_tile != occupied:
             var tile: Dictionary = tiles[occupied]
             tile.cracked = true
-            tile.timer = 1.5
+            tile.timer = clampf(1.5 * (match_time / maxf(1.0, ModeProfiles.duration(int(mode)))), 0.45, 1.5)
             tiles[occupied] = tile
             p.last_tile = occupied
         players[i] = p
 
 func _update_meteor(delta: float) -> void:
-    match_time -= delta
     spawn_clock -= delta
     if spawn_clock <= 0.0:
         spawn_clock = 0.48
@@ -1552,7 +1592,7 @@ func _update_meteor(delta: float) -> void:
             var p: Dictionary = players[player_index]
             if not p.alive:
                 continue
-            if p.pos.distance_to(obj.pos) < PLAYER_RADIUS + float(obj.radius):
+            if p.pos.distance_to(obj.pos) < PLAYER_RADIUS + float(obj.radius) and not player_controller.is_guarded(p):
                 if obj.type == "star":
                     p.score += 1
                     banner = "+1 STAR!"
@@ -1599,7 +1639,6 @@ func _update_crown(delta: float) -> void:
             _check_match_end()
 
 func _update_bumper_ring(delta: float) -> void:
-    match_time -= delta
     bumper_ring_radius = maxf(168.0, 245.0 - elapsed * 1.65)
     for i in range(players.size()):
         var p: Dictionary = players[i]
@@ -1623,7 +1662,6 @@ func _spawn_relay_crate() -> void:
     })
 
 func _update_relay_crate(delta: float) -> void:
-    match_time -= delta
     relay_spawn_clock -= delta
     if relay_spawn_clock <= 0.0 and objects.size() < 8:
         relay_spawn_clock = 2.1
@@ -1659,7 +1697,6 @@ func _update_relay_crate(delta: float) -> void:
         objects[crate_index] = crate
 
 func _update_ricochet_dodge(delta: float) -> void:
-    match_time -= delta
     ricochet_spawn_clock -= delta
     if ricochet_spawn_clock <= 0.0 and objects.size() < 14:
         ricochet_spawn_clock = rng.randf_range(0.72, 1.05)
@@ -1704,7 +1741,7 @@ func _update_ricochet_dodge(delta: float) -> void:
             var p: Dictionary = players[player_index]
             if not p.alive or float(p.hit_lock) > 0.0:
                 continue
-            if p.pos.distance_to(disc.pos) <= PLAYER_RADIUS + float(disc.radius):
+            if p.pos.distance_to(disc.pos) <= PLAYER_RADIUS + float(disc.radius) and not player_controller.is_guarded(p):
                 p.hits = int(p.hits) + 1
                 p.hit_lock = 0.85
                 p.stun = 0.42
@@ -1732,7 +1769,6 @@ func _update_ricochet_dodge(delta: float) -> void:
         players[i] = p
 
 func _update_color_pad_freeze(delta: float) -> void:
-    match_time -= delta
     color_pad_timer -= delta
     if color_pad_timer > 0.0:
         return
@@ -1780,7 +1816,6 @@ func _convert_to_ghost(target_index: int, source_index: int) -> void:
     _trigger_haptic(45)
 
 func _update_ghost_tag(delta: float) -> void:
-    match_time -= delta
     ghost_attack_lock = maxf(0.0, ghost_attack_lock - delta)
     # Touching a runner converts them; the ghost's pulse ability gives it a short-range tag.
     for i in range(players.size()):
@@ -1803,7 +1838,6 @@ func _update_ghost_tag(delta: float) -> void:
 
 func _update_ghost_lantern_tag(delta: float) -> void:
     var active_round_delta := minf(delta, maxf(0.0, match_time))
-    match_time -= delta
     lantern_transfer_lock = maxf(0.0, lantern_transfer_lock - delta)
     lantern_score_clock -= active_round_delta
     while lantern_score_clock <= 0.0:
@@ -1849,7 +1883,6 @@ func _transfer_lantern(new_holder: int) -> void:
     _trigger_haptic(28)
 
 func _update_gem_hoard(delta: float) -> void:
-    match_time -= delta
     gem_spawn_clock -= delta
     if gem_spawn_clock <= 0.0 and objects.size() < 14:
         gem_spawn_clock = rng.randf_range(0.55, 0.9)
@@ -1883,7 +1916,6 @@ func _update_gem_hoard(delta: float) -> void:
             objects[gem_index] = gem
 
 func _update_laser_sweeper_hop(delta: float) -> void:
-    match_time -= delta
     laser_angle = fposmod(laser_angle + laser_speed * delta, TAU)
     var centre := Vector2(640.0, 360.0)
     var direction := Vector2(cos(laser_angle), sin(laser_angle))
@@ -1893,7 +1925,7 @@ func _update_laser_sweeper_hop(delta: float) -> void:
         var p: Dictionary = players[i]
         if not p.alive:
             continue
-        if p.hop_time <= 0.0 and p.laser_lock <= 0.0:
+        if p.hop_guard <= 0.0 and p.hop_time <= 0.0 and p.laser_lock <= 0.0:
             var closest := Geometry2D.get_closest_point_to_segment(p.pos, beam_start, beam_end)
             if p.pos.distance_to(closest) <= 25.0:
                 p.laser_hits = int(p.laser_hits) + 1
@@ -1911,7 +1943,6 @@ func _update_laser_sweeper_hop(delta: float) -> void:
         players[i] = p
 
 func _update_shockwave_stand_off(delta: float) -> void:
-    match_time -= delta
     for attacker in range(2):
         if shockwave_time[attacker] <= 0.0:
             continue
@@ -1973,7 +2004,6 @@ func _update_shockwave_stand_off(delta: float) -> void:
             _finish_match("%s wins Shockwave Stand-Off %d–%d!" % [players[winner].name, shockwave_points[winner], shockwave_points[1 - winner]])
 
 func _update_wall_bounce_volley(delta: float) -> void:
-    match_time -= delta
     for i in range(2):
         duel_volley_guard[i] = maxf(0.0, float(duel_volley_guard[i]) - delta)
     duel_orb_pos += duel_orb_vel * delta
@@ -2043,7 +2073,6 @@ func _twin_switch_timeout_winner() -> int:
     return 0 if distances[0] < distances[1] else 1
 
 func _update_mirror_tug(delta: float) -> void:
-    match_time -= delta
     # Players push the shared core by running into it; damping keeps the contest readable.
     for i in range(players.size()):
         var p: Dictionary = players[i]
@@ -2065,7 +2094,6 @@ func _update_mirror_tug(delta: float) -> void:
         _finish_match("Mirror Tug ends in a draw!" if timeout_winner < 0 else "%s wins Mirror Tug on centre control!" % players[timeout_winner].name)
 
 func _update_twin_switch(delta: float) -> void:
-    match_time -= delta
     for i in range(2):
         var p: Dictionary = players[i]
         if not p.alive:
@@ -2507,9 +2535,35 @@ func _advance_cup() -> void:
     back.pressed.connect(_reload_to_menu)
     box.add_child(back)
 
+func _update_countdown_feedback() -> void:
+    if match_time <= 0.0 or match_time > 5.0:
+        return
+    var tick := ceili(maxf(0.0, match_time))
+    if tick == last_countdown_tick:
+        return
+    last_countdown_tick = tick
+    game_feel.shake(0.05 + 0.01 * float(5 - tick))
+    if has_node("/root/MusicManager"):
+        get_node("/root/MusicManager").play_sfx("countdown")
+
+func _collapse_random_tile() -> void:
+    var candidates: Array[int] = []
+    for i in range(tiles.size()):
+        var tile: Dictionary = tiles[i]
+        if not tile.gone and not tile.cracked:
+            candidates.append(i)
+    if candidates.is_empty():
+        return
+    var index: int = candidates[rng.randi_range(0, candidates.size() - 1)]
+    var tile: Dictionary = tiles[index]
+    tile.cracked = true
+    tile.timer = 1.0
+    tiles[index] = tile
+    game_feel.burst(tile.rect.get_center(), Color("#93a7c4"), 5, 130.0)
+    game_feel.shake(0.06)
+
 func _update_hud() -> void:
-    var game_names := ["CRUMBLING ROOFTOP", "METEOR CATCH", "HOT POTATO CROWN", "BUMPER RING PUSH", "RELAY CRATE RUSH", "RICOCHET DODGE", "COLOR PAD FREEZE", "GHOST TAG", "LASER SWEEPER HOP", "GEM HOARD SCRAMBLE", "GHOST LANTERN TAG", "WALL BOUNCE VOLLEY", "SHOCKWAVE STAND-OFF", "MIRROR TUG", "TWIN SWITCH SPRINT"]
-    hud.text = game_names[mode]
+    hud.text = ModeProfiles.display_name(int(mode))
     var player_lines: Array[String] = []
     for i in range(players.size()):
         var p: Dictionary = players[i]
@@ -2517,7 +2571,7 @@ func _update_hud() -> void:
     if mode == Mode.METEOR:
         sub_hud.text = "Time %02d  |  %s" % [ceili(maxf(0.0, match_time)), "     ".join(player_lines)]
     elif mode == Mode.CROWN:
-        sub_hud.text = "Fuse %.1fs  |  Crown P%d  |  %s" % [maxf(0.0, crown_fuse), crown_holder + 1, "     ".join(player_lines)]
+        sub_hud.text = "Fuse %.1fs  |  Crown P%d  |  Time %02d  |  %s" % [maxf(0.0, crown_fuse), crown_holder + 1, ceili(maxf(0.0, match_time)), "     ".join(player_lines)]
     elif mode == Mode.BUMPER_RING:
         sub_hud.text = "Ring radius %d  |  Time %02d  |  Stay inside!" % [roundi(bumper_ring_radius), ceili(maxf(0.0, match_time))]
     elif mode == Mode.RELAY_CRATE:
@@ -2555,7 +2609,8 @@ func _update_hud() -> void:
     elif mode == Mode.TWIN_SWITCH:
         sub_hud.text = "P1: %d/5 switches  |  P2: %d/5 switches  ·  %02d s" % [duel_switch_points[0], duel_switch_points[1], ceili(maxf(0.0, match_time))]
     else:
-        sub_hud.text = "Last player on the rooftop wins  |  " + "     ".join(player_lines)
+        sub_hud.text = "Time %02d  |  %s" % [ceili(maxf(0.0, match_time)), "     ".join(player_lines)]
+    sub_hud.text = "OBJECTIVE: %s  |  %s" % [ModeProfiles.objective(int(mode)), sub_hud.text]
 
 func _draw_menu_backdrop() -> void:
     # Original arcade-party stage: vivid violet depth with warm floor lights.
@@ -2664,7 +2719,7 @@ func _draw() -> void:
     var viewport_size := get_viewport_rect().size
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
     draw_rect(Rect2(Vector2.ZERO, viewport_size), Color("#10182b"))
-    draw_set_transform(world_offset, 0.0, Vector2.ONE * world_scale)
+    draw_set_transform(world_offset + game_feel.shake_offset(), 0.0, Vector2.ONE * world_scale)
     draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color("#10182b"))
     if screen == Screen.MENU:
         _draw_menu_backdrop()
@@ -2789,7 +2844,8 @@ func _draw() -> void:
         var p: Dictionary = players[i]
         if not p.alive:
             continue
-        var pos: Vector2 = p.pos
+        var hop_offset := player_controller.hop_height(p)
+        var pos: Vector2 = p.pos - Vector2(0.0, hop_offset)
         var body_colour := Color("#9cecff") if mode == Mode.GHOST_TAG and bool(p.is_ghost) else _player_color(i)
         var run_phase := elapsed * 8.0 + float(i) * 1.25
         var stride := sin(run_phase) * 5.0
@@ -2803,7 +2859,8 @@ func _draw() -> void:
         var left_foot := left_knee + Vector2(-5.0 + stride, 10.0)
         var right_knee := hip + Vector2(7.0 - stride * 0.45, 12.0)
         var right_foot := right_knee + Vector2(5.0 - stride, 10.0)
-        draw_circle(pos + Vector2(0, 43), 22.0, Color(0, 0, 0, 0.28))
+        var shadow_scale := clampf(1.0 - hop_offset / 70.0, 0.45, 1.0)
+        draw_circle(p.pos + Vector2(0, 43), 22.0 * shadow_scale, Color(0, 0, 0, 0.28 * shadow_scale))
         draw_line(shoulder, hip, body_colour.lightened(0.12), 8.0, true)
         draw_line(shoulder, left_elbow, body_colour, 6.0, true)
         draw_line(left_elbow, left_hand, body_colour, 5.0, true)
@@ -2874,6 +2931,15 @@ func _draw() -> void:
             for hit_index in range(3):
                 draw_circle(pos + Vector2(-12.0 + hit_index * 12.0, -38.0), 4.0, Color("#ff687b") if hit_index < int(p.hits) else Color(0.7, 0.8, 0.95, 0.35))
 
+    for particle in game_feel.particles:
+        var life_ratio := clampf(float(particle.life) / maxf(0.001, float(particle.max_life)), 0.0, 1.0)
+        draw_circle(particle.pos, float(particle.size) * (0.4 + 0.6 * life_ratio), Color(particle.color, life_ratio))
+    for ring_state in game_feel.rings:
+        var ring_alpha := clampf(float(ring_state.life) / maxf(0.001, float(ring_state.max_life)), 0.0, 1.0)
+        draw_arc(ring_state.pos, float(ring_state.radius), 0.0, TAU, 32, Color(ring_state.color, ring_alpha * 0.85), 3.0, true)
+    for popup_state in game_feel.popups:
+        var popup_alpha := clampf(float(popup_state.life) / maxf(0.001, float(popup_state.max_life)), 0.0, 1.0)
+        draw_string(ThemeDB.fallback_font, popup_state.pos, popup_state.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(popup_state.color, popup_alpha))
     if banner_time > 0.0:
         draw_rect(Rect2(390, 82, 500, 58), Color(0.04, 0.06, 0.12, 0.86), true)
         var text_width := ThemeDB.fallback_font.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x

@@ -6,8 +6,13 @@ const Main = preload("res://scripts/main.gd")
 const CharacterData = preload("res://scripts/character_data.gd")
 const ColorCircuit = preload("res://scripts/color_circuit.gd")
 const ColorCircuitScene = preload("res://scenes/color_circuit.tscn")
+const ModeProfilesRef = preload("res://scripts/mode_profiles.gd")
+const GameFeelRef = preload("res://scripts/game_feel.gd")
 
 var failures: Array[String] = []
+## Every assertion is counted so an aborted test can never report a clean run.
+var assertions_run := 0
+var test_reports: Array[Dictionary] = []
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -18,33 +23,64 @@ func _run() -> void:
         push_error("Color Circuit script failed to compile; aborting regression suite.")
         quit(1)
         return
-    _test_input_resolution()
-    _test_keyboard_layouts()
-    _test_ability_mappings()
-    _test_touch_routing()
-    _test_player_controller()
-    _test_main_control_compatibility()
-    _test_responsive_layout()
-    _test_responsive_menu_breakpoint()
-    _test_android_ui_input_and_branding()
-    _test_licensed_music_assets()
-    _test_ability_buffering()
-    _test_tie_aware_scoring()
-    _test_mode_result_regressions()
-    _test_additional_mode_edge_cases()
-    _test_character_data()
-    _test_color_circuit_rules()
-    await _test_color_circuit_scene()
-    await _test_all_mode_launches()
+    _run_test("input_resolution", 6, _test_input_resolution)
+    _run_test("keyboard_layouts", 5, _test_keyboard_layouts)
+    _run_test("ability_mappings", 12, _test_ability_mappings)
+    _run_test("touch_routing", 6, _test_touch_routing)
+    _run_test("player_controller", 5, _test_player_controller)
+    _run_test("main_control_compatibility", 3, _test_main_control_compatibility)
+    _run_test("responsive_layout", 4, _test_responsive_layout)
+    _run_test("responsive_menu_breakpoint", 4, _test_responsive_menu_breakpoint)
+    _run_test("android_ui_input_and_branding", 3, _test_android_ui_input_and_branding)
+    _run_test("licensed_music_assets", 8, _test_licensed_music_assets)
+    _run_test("ability_buffering", 2, _test_ability_buffering)
+    _run_test("tie_aware_scoring", 7, _test_tie_aware_scoring)
+    _run_test("mode_result_regressions", 7, _test_mode_result_regressions)
+    _run_test("additional_mode_edge_cases", 9, _test_additional_mode_edge_cases)
+    _run_test("character_data", 8, _test_character_data)
+    _run_test("color_circuit_rules", 9, _test_color_circuit_rules)
+    await _run_async_test("color_circuit_scene", 15, _test_color_circuit_scene)
+    await _run_async_test("all_mode_launches", 71, _test_all_mode_launches)
+    _run_test("mode_profiles", 80, _test_mode_profiles)
+    _run_test("game_feel", 11, _test_game_feel)
+    _run_test("touch_dead_zone", 5, _test_touch_dead_zone)
+    _run_test("movement_response", 5, _test_movement_response)
+    _run_test("leap_guard", 5, _test_leap_guard)
+    await _run_async_test("round_clock", 17, _test_round_clock)
+    _print_test_report()
     if failures.is_empty():
-        print("REGRESSION TESTS: PASS")
+        print("REGRESSION TESTS: PASS (%d assertions across %d tests)" % [assertions_run, test_reports.size()])
         quit(0)
     else:
         for failure in failures:
             push_error(failure)
+        print("REGRESSION TESTS: FAIL (%d assertions across %d tests, %d failures)" % [assertions_run, test_reports.size(), failures.size()])
         quit(1)
 
+func _run_test(test_name: String, minimum: int, callable: Callable) -> void:
+    var before := assertions_run
+    callable.call()
+    _record_test(test_name, before, minimum)
+
+func _run_async_test(test_name: String, minimum: int, callable: Callable) -> void:
+    var before := assertions_run
+    await callable.call()
+    _record_test(test_name, before, minimum)
+
+## Fails the run when a test executed fewer assertions than expected, which is the
+## signature of a test that aborted on a runtime error instead of completing.
+func _record_test(test_name: String, before: int, minimum: int) -> void:
+    var executed := assertions_run - before
+    test_reports.append({"name": test_name, "executed": executed, "minimum": minimum})
+    if executed < minimum:
+        failures.append("Test '" + test_name + "' executed " + str(executed) + " assertions but at least " + str(minimum) + " are required. The test aborted early, so its result cannot be trusted.")
+
+func _print_test_report() -> void:
+    for report in test_reports:
+        print("TEST_RESULT ", report.name, " executed=", report.executed, " minimum=", report.minimum)
+
 func _expect(condition: bool, message: String) -> void:
+    assertions_run += 1
     if not condition:
         failures.append(message)
 
@@ -103,12 +139,12 @@ func _test_player_controller() -> void:
     _expect(is_equal_approx(player.stun, 0.0) and is_equal_approx(player.ability_cd, 0.05), "Player timers must decay and clamp at zero.")
     _expect(is_equal_approx(player.dash, 0.15) and is_equal_approx(player.hop_time, 0.25) and is_equal_approx(player.laser_lock, 0.35), "All player movement protection timers must decay consistently.")
     player = controller.apply_stun_braking(player, 0.1)
-    _expect(_near_vector(player.vel, Vector2(35.0, 0.0)), "Stun braking must preserve the existing 650 units/s² deceleration.")
+    _expect(_near_vector(player.vel, Vector2.ZERO), "Stun braking must stop the player decisively so a hit reads as a hit.")
     player.vel = Vector2.ZERO
     player = controller.apply_movement(player, Vector2.RIGHT, 220.0, 0.1)
-    _expect(_near_vector(player.vel, Vector2(110.0, 0.0)), "Player acceleration must preserve the existing 1100 units/s² acceleration.")
+    _expect(_near_vector(player.vel, Vector2(220.0, 0.0)), "Player acceleration must reach the target speed inside a tenth of a second.")
     player = controller.apply_movement(player, Vector2.ZERO, 220.0, 0.1)
-    _expect(_near_vector(player.vel, Vector2.ZERO), "Neutral movement must preserve the existing combined acceleration and friction response.")
+    _expect(_near_vector(player.vel, Vector2.ZERO), "Neutral movement must bring the player to a complete stop.")
 
 func _test_main_control_compatibility() -> void:
     var main := Main.new()
@@ -336,6 +372,115 @@ func _test_additional_mode_edge_cases() -> void:
     _expect(main._get_results_ranking() == [0, 1] and not main._players_tied(0, 1), "Twin Switch distance tiebreaker must affect final placement.")
     main.free()
 
+func _test_mode_profiles() -> void:
+    _expect(ModeProfilesRef.PROFILES.size() == 15, "ModeProfiles must describe all fifteen minigames.")
+    var names: Array[String] = []
+    for i in range(ModeProfilesRef.PROFILES.size()):
+        var profile: Dictionary = ModeProfilesRef.PROFILES[i]
+        _expect(str(profile.name) != "", "Every mode profile needs a display name.")
+        _expect(not names.has(str(profile.name)), "Mode display names must stay unique.")
+        names.append(str(profile.name))
+        _expect(float(profile.duration) >= 40.0 and float(profile.duration) <= 90.0, "Mode durations must stay inside the short round window.")
+        _expect(str(profile.objective) != "", "Every mode profile needs a player facing objective.")
+        _expect(profile.accent is Color, "Every mode profile needs an accent colour.")
+    _expect(ModeProfilesRef.duration(0) == 70.0, "Crumbling Rooftop must run a seventy second round.")
+    _expect(ModeProfilesRef.duration(-1) == ModeProfilesRef.duration(0), "An out of range mode index must fall back to the first profile.")
+    _expect(ModeProfilesRef.objective(99) != "", "An out of range mode index must still return an objective.")
+    _expect(ModeProfilesRef.accent(3) != ModeProfilesRef.accent(4), "Adjacent minigames must carry distinct accent colours.")
+
+func _test_game_feel() -> void:
+    var feel := GameFeelRef.new()
+    feel.shake(0.5)
+    _expect(feel.trauma > 0.0, "A shake request must register trauma.")
+    var offset := feel.shake_offset()
+    _expect(offset.length() > 0.0, "Active trauma must produce a camera offset.")
+    _expect(offset.length() <= 16.01, "Camera shake must stay inside the readability limit.")
+    feel.update(1.0)
+    _expect(feel.trauma == 0.0, "Trauma must decay to zero.")
+    _expect(feel.shake_offset() == Vector2.ZERO, "A settled screen must not shake.")
+    feel.freeze(0.1)
+    _expect(feel.hit_stop >= 0.1, "A hit stop request must register.")
+    feel.burst(Vector2(10.0, 10.0), Color.WHITE, 5, 100.0)
+    _expect(feel.particles.size() == 5, "A burst must create one particle per request.")
+    feel.ring(Vector2(20.0, 20.0), Color.WHITE, 30.0, 0.2)
+    _expect(feel.rings.size() == 1, "Impact rings must be tracked.")
+    feel.popup(Vector2(30.0, 30.0), "TEST")
+    _expect(feel.popups.size() == 1, "Floating text must be tracked.")
+    feel.update(2.0)
+    _expect(feel.particles.is_empty() and feel.rings.is_empty() and feel.popups.is_empty(), "Feedback elements must expire.")
+    for i in range(40):
+        feel.burst(Vector2.ZERO, Color.WHITE, 10, 100.0)
+    _expect(feel.particles.size() <= GameFeelRef.MAX_PARTICLES, "The particle budget must stay bounded on low end devices.")
+
+func _test_touch_dead_zone() -> void:
+    var router := InputRouter.new()
+    var sticks: Array[Vector2] = [Vector2(100.0, 100.0)]
+    var abilities: Array[Vector2] = [Vector2(220.0, 100.0)]
+    var touch := InputEventScreenTouch.new()
+    touch.index = 3
+    touch.position = Vector2(100.0, 100.0)
+    touch.pressed = true
+    router.handle_touch_event(touch, 1, sticks, abilities)
+    var small_drag := InputEventScreenDrag.new()
+    small_drag.index = 3
+    small_drag.position = Vector2(104.0, 100.0)
+    router.handle_touch_event(small_drag, 1, sticks, abilities)
+    _expect(router.touch_vectors[0] == Vector2.ZERO, "Movement inside the touch dead zone must not drift the player.")
+    var full_drag := InputEventScreenDrag.new()
+    full_drag.index = 3
+    full_drag.position = Vector2(182.0, 100.0)
+    router.handle_touch_event(full_drag, 1, sticks, abilities)
+    _expect(router.touch_vectors[0].length() > 0.9, "A full length drag must reach full deflection.")
+    _expect(router.touch_vectors[0].x > 0.0 and absf(router.touch_vectors[0].y) < 0.01, "Touch deflection must stay on the drag axis.")
+    var far_drag := InputEventScreenDrag.new()
+    far_drag.index = 3
+    far_drag.position = Vector2(400.0, 100.0)
+    router.handle_touch_event(far_drag, 1, sticks, abilities)
+    _expect(router.touch_vectors[0].length() <= 1.0, "Touch deflection must never exceed the unit vector.")
+    _expect(router.touch_origins[0].x > 100.0, "The stick origin must recentre when the finger travels past the ring.")
+
+func _test_movement_response() -> void:
+    var controller := PlayerController.new()
+    var forward := {"vel": Vector2(220.0, 0.0)}
+    forward = controller.apply_movement(forward, Vector2.LEFT, 220.0, 0.02)
+    var turn_speed := absf(forward.vel.x)
+    var fresh := {"vel": Vector2.ZERO}
+    fresh = controller.apply_movement(fresh, Vector2.LEFT, 220.0, 0.02)
+    var pickup_speed := absf(fresh.vel.x)
+    _expect(turn_speed > pickup_speed, "Reversing direction must bite harder than picking up speed.")
+    var braking := {"vel": Vector2(220.0, 0.0)}
+    braking = controller.apply_movement(braking, Vector2.ZERO, 220.0, 0.1)
+    _expect(braking.vel.x == 0.0, "Releasing the stick must bring the player to a full stop quickly.")
+    var stunned := {"vel": Vector2(100.0, 0.0)}
+    stunned = controller.apply_stun_braking(stunned, 0.1)
+    _expect(stunned.vel.x == 0.0, "Stun braking must stop the player quickly.")
+    _expect(PlayerController.ACCELERATION > 0.0 and PlayerController.TURN_ACCELERATION > PlayerController.ACCELERATION, "Turning must use a stronger rate than plain acceleration.")
+    _expect(PlayerController.BRAKE >= PlayerController.ACCELERATION, "Friction must be at least as strong as acceleration so a released stick always stops the player.")
+
+func _test_leap_guard() -> void:
+    var controller := PlayerController.new()
+    var grounded := {"hop_time": 0.0, "hop_span": 0.0, "hop_guard": 0.0}
+    _expect(not controller.is_guarded(grounded), "A grounded player cannot be guarded.")
+    var leaping := {"hop_time": 0.3, "hop_span": 0.3, "hop_guard": 0.3}
+    _expect(controller.is_guarded(leaping), "A leaping player must be protected from damage.")
+    _expect(controller.hop_height(leaping) >= 0.0, "The hop arc must never push a player below the floor.")
+    var midpoint := {"hop_time": 0.15, "hop_span": 0.3, "hop_guard": 0.15}
+    _expect(controller.hop_height(midpoint) > controller.hop_height(leaping), "The hop arc must peak in the middle of the leap.")
+    var landed := {"hop_time": 0.0, "hop_span": 0.3, "hop_guard": 0.0}
+    _expect(controller.hop_height(landed) == 0.0, "A finished leap must return the player to the floor.")
+
+func _test_round_clock() -> void:
+    var main := Main.new()
+    root.add_child(main)
+    await process_frame
+    for mode_index in range(15):
+        main._start_game(mode_index)
+        _expect(is_equal_approx(main.match_time, ModeProfilesRef.duration(mode_index)), "Every minigame must start with the round duration declared by its profile.")
+    _expect(ModeProfilesRef.duration(0) != ModeProfilesRef.duration(1), "Minigames must not all share one round length.")
+    _expect(ModeProfilesRef.duration(0) > 0.0, "Every minigame must declare a playable round length.")
+    main.queue_free()
+    await process_frame
+
 func _test_color_circuit_rules() -> void:
     var deck := ColorCircuit.build_deck_data()
     _expect(deck.size() == 116, "Color Circuit must build the complete 116-card original deck.")
@@ -362,7 +507,8 @@ func _test_color_circuit_rules() -> void:
 func _test_color_circuit_scene() -> void:
     var game = ColorCircuitScene.instantiate()
     game.player_count = 3
-    game.player_names = ["Pip", "Bramble", "Zuzu"]
+    var _typed_player_names_1: Array[String] = ["Pip", "Bramble", "Zuzu"]
+    game.player_names = _typed_player_names_1
     root.add_child(game)
     await process_frame
     _expect(game.hands.size() == 3, "Color Circuit scene must initialize the requested local player count.")
@@ -374,7 +520,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_2: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_2
     game.current_color = 1
     game.current_player = 0
     game.awaiting_ready = false
@@ -394,7 +541,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_3: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_3
     game.current_color = 1
     game.current_player = 0
     game.awaiting_ready = false
@@ -410,7 +558,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_4: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_4
     game.current_color = 1
     game.current_player = 0
     game.direction = 1
@@ -423,7 +572,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 1, "kind": "reverse", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
         [{"color": 2, "kind": "number", "value": 4}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_5: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_5
     game.current_color = 1
     game.current_player = 0
     game.direction = 1
@@ -437,7 +587,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}, {"color": 3, "kind": "number", "value": 8}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_6: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_6
     game.current_color = 1
     game.current_player = 0
     game.direction = 1
@@ -452,7 +603,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_7: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_7
     game.current_color = 1
     game.current_player = 0
     game.awaiting_ready = false
@@ -465,17 +617,19 @@ func _test_color_circuit_scene() -> void:
     _expect(game.hands[1].size() == wild4_hand_before + 4 and game.current_player == 2, "Wild Four must draw four cards and skip the penalized turn.")
 
     game.draw_pile.clear()
-    game.discard_pile = [
+    var _typed_discard_pile_8: Array[Dictionary] = [
         {"color": 0, "kind": "number", "value": 1},
         {"color": 1, "kind": "number", "value": 2},
         {"color": 2, "kind": "number", "value": 3}
-    ]
+        ]
+    game.discard_pile = _typed_discard_pile_8
     var recycled_top: Dictionary = game.discard_pile.back()
     var recycled_card: Dictionary = game._draw_from_pile()
     _expect(recycled_card.size() > 0 and game.discard_pile.size() == 1 and game.discard_pile.back() == recycled_top and game.draw_pile.size() == 1, "Empty draw piles must recycle old discards while preserving the top card.")
 
     game.hands = [[{"color": 1, "kind": "number", "value": 5}], [{"color": 2, "kind": "number", "value": 4}]]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_9: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_9
     game.current_color = 1
     game.player_count = 2
     game.current_player = 0
