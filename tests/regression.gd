@@ -362,7 +362,8 @@ func _test_color_circuit_rules() -> void:
 func _test_color_circuit_scene() -> void:
     var game = ColorCircuitScene.instantiate()
     game.player_count = 3
-    game.player_names = ["Pip", "Bramble", "Zuzu"]
+    var _typed_player_names_1: Array[String] = ["Pip", "Bramble", "Zuzu"]
+    game.player_names = _typed_player_names_1
     root.add_child(game)
     await process_frame
     _expect(game.hands.size() == 3, "Color Circuit scene must initialize the requested local player count.")
@@ -374,7 +375,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_2: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_2
     game.current_color = 1
     game.current_player = 0
     game.awaiting_ready = false
@@ -394,7 +396,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_3: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_3
     game.current_color = 1
     game.current_player = 0
     game.awaiting_ready = false
@@ -410,7 +413,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_4: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_4
     game.current_color = 1
     game.current_player = 0
     game.direction = 1
@@ -423,7 +427,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 1, "kind": "reverse", "value": -1}, {"color": 2, "kind": "number", "value": 3}],
         [{"color": 2, "kind": "number", "value": 4}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_5: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_5
     game.current_color = 1
     game.current_player = 0
     game.direction = 1
@@ -437,7 +442,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}, {"color": 3, "kind": "number", "value": 8}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_6: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_6
     game.current_color = 1
     game.current_player = 0
     game.direction = 1
@@ -452,7 +458,8 @@ func _test_color_circuit_scene() -> void:
         [{"color": 2, "kind": "number", "value": 4}],
         [{"color": 3, "kind": "number", "value": 6}]
     ]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_7: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_7
     game.current_color = 1
     game.current_player = 0
     game.awaiting_ready = false
@@ -465,17 +472,19 @@ func _test_color_circuit_scene() -> void:
     _expect(game.hands[1].size() == wild4_hand_before + 4 and game.current_player == 2, "Wild Four must draw four cards and skip the penalized turn.")
 
     game.draw_pile.clear()
-    game.discard_pile = [
+    var _typed_discard_pile_8: Array[Dictionary] = [
         {"color": 0, "kind": "number", "value": 1},
         {"color": 1, "kind": "number", "value": 2},
         {"color": 2, "kind": "number", "value": 3}
-    ]
+        ]
+    game.discard_pile = _typed_discard_pile_8
     var recycled_top: Dictionary = game.discard_pile.back()
     var recycled_card: Dictionary = game._draw_from_pile()
     _expect(recycled_card.size() > 0 and game.discard_pile.size() == 1 and game.discard_pile.back() == recycled_top and game.draw_pile.size() == 1, "Empty draw piles must recycle old discards while preserving the top card.")
 
     game.hands = [[{"color": 1, "kind": "number", "value": 5}], [{"color": 2, "kind": "number", "value": 4}]]
-    game.discard_pile = [{"color": 1, "kind": "number", "value": 7}]
+    var _typed_discard_pile_9: Array[Dictionary] = [{"color": 1, "kind": "number", "value": 7}]
+    game.discard_pile = _typed_discard_pile_9
     game.current_color = 1
     game.player_count = 2
     game.current_player = 0
