@@ -41,8 +41,11 @@ Four joystick zones are placed at the screen corners. Four ability buttons sit i
 - The frame-rate cap is set to 60 FPS; sustained 60 FPS has not been measured on the target device.
 
 ## Current Android integration
+- The lobby includes Quick Play, a three-round Party Cup tournament, 15 original minigames, Color Circuit, player-count selection, four character previews, per-player character/colour/headgear selectors, and Settings. The menu is hosted inside a vertical ScrollContainer so smaller phone viewports can reach lower controls.
+- Branding includes a wordmark on the loading splash and lobby plus Android launcher/adaptive icon assets.
+- Two bundled CC0 music assets provide a menu theme and an arcade track; source and licence notes are in `assets/audio/README.md`. The arcade playlist currently contains one imported track, so more varied music and actual listening tests remain follow-up work.
 - The project remains landscape at a 1280×720 logical viewport, uses `canvas_items` stretching with `expand`, and keeps GL Compatibility for broad Android GPU support.
-- Mouse emulation from touch is disabled so touch interactions are not duplicated as mouse clicks.
+- Mouse emulation from touch is enabled so standard Godot GUI controls receive Android taps. Keep this enabled unless all GUI controls are replaced with native touch handling; otherwise buttons, selectors and settings may not respond.
 - `AndroidPlatform` is registered as an autoload. It handles Android system Back, screen-awake behaviour, safe-area measurements, and short haptic pulses.
 - The main HUD and Pause control are positioned using the safe-area rectangle. The playfield and touch zones still need validation on phones with cutouts and unusual aspect ratios.
 - Player colours, headgear, and the lobby player-count preference are saved locally.
