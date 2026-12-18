@@ -47,12 +47,17 @@ func _ready() -> void:
     var arcade_track := _load_mp3_asset("res://assets/audio/arcade_loop.mp3.b64")
     if arcade_track != null:
         _tracks.append(arcade_track)
-    # Keep several distinct, locally synthesised loops in rotation so the
-    # single licensed arcade track never repeats every round.
-    for i in range(1, 4):
-        _tracks.append(_make_track(i))
     _refill_bag()
     _load_audio_levels()
+    # Build the additional original loops after the menu has had a frame to
+    # appear; this avoids delaying the first visible screen with synthesis.
+    call_deferred("_build_procedural_tracks")
+
+func _build_procedural_tracks() -> void:
+    for track_id in range(1, 4):
+        await get_tree().process_frame
+        _tracks.append(_make_track(track_id))
+    _refill_bag()
 
 func _load_mp3_asset(path: String) -> AudioStreamMP3:
     if not FileAccess.file_exists(path):
@@ -99,7 +104,7 @@ func _make_track(track_id: int) -> AudioStreamWAV:
     var minor := [0, 3, 5, 7, 10, 7, 5, 3]
     var pentatonic := [0, 2, 5, 7, 9, 12, 9, 7]
     var melody: Array = major if safe_id == 1 else (minor if safe_id == 2 else pentatonic)
-    var bpm: float = [0.0, 126.0, 116.0, 138.0][safe_id]
+    var bpm: float = 120.0
     var beat := 60.0 / bpm
     var root: float = roots[safe_id]
 
