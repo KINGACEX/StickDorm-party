@@ -149,6 +149,7 @@ func _test_procedural_music_library() -> void:
         _expect(track.data.size() == int(MusicManager.RATE * MusicManager.DURATION) * 2, "Each original arcade loop must contain the expected PCM duration.")
         _expect(track.loop_mode == AudioStreamWAV.LOOP_FORWARD and track.loop_end == int(MusicManager.RATE * MusicManager.DURATION), "Each original arcade loop must be configured for seamless forward looping.")
     _expect(tracks.size() == 3 and tracks[0].data != tracks[1].data and tracks[1].data != tracks[2].data, "The three procedural arcade tracks must have distinct arrangements and audio data.")
+    _expect(tracks[0].loop_end == tracks[1].loop_end and tracks[1].loop_end == tracks[2].loop_end, "All original loops must share the same beat-aligned duration.")
     manager.free()
 
 func _test_responsive_menu_breakpoint() -> void:
