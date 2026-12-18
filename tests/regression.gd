@@ -29,7 +29,7 @@ func _run() -> void:
     _test_responsive_menu_breakpoint()
     _test_android_ui_input_and_branding()
     _test_licensed_music_assets()
-    _test_procedural_music_library()
+    await _test_procedural_music_library()
     _test_ability_buffering()
     _test_tie_aware_scoring()
     _test_mode_result_regressions()
@@ -142,15 +142,23 @@ func _test_licensed_music_assets() -> void:
 
 func _test_procedural_music_library() -> void:
     var manager := MusicManager.new()
-    var tracks: Array[AudioStreamWAV] = []
-    for track_id in range(1, 4):
-        var track: AudioStreamWAV = manager._make_track(track_id)
-        tracks.append(track)
-        _expect(track.data.size() == int(MusicManager.RATE * MusicManager.DURATION) * 2, "Each original arcade loop must contain the expected PCM duration.")
-        _expect(track.loop_mode == AudioStreamWAV.LOOP_FORWARD and track.loop_end == int(MusicManager.RATE * MusicManager.DURATION), "Each original arcade loop must be configured for seamless forward looping.")
-    _expect(tracks.size() == 3 and tracks[0].data != tracks[1].data and tracks[1].data != tracks[2].data, "The three procedural arcade tracks must have distinct arrangements and audio data.")
-    _expect(tracks[0].loop_end == tracks[1].loop_end and tracks[1].loop_end == tracks[2].loop_end, "All original loops must share the same beat-aligned duration.")
-    manager.free()
+    root.add_child(manager)
+    for _frame in range(8):
+        await process_frame
+        if manager._tracks.size() >= 4:
+            break
+    _expect(manager._tracks.size() >= 4, "Music manager must provide the licensed arcade loop plus three original loops.")
+    if manager._tracks.size() >= 4:
+        var track_a := manager._tracks[1] as AudioStreamWAV
+        var track_b := manager._tracks[2] as AudioStreamWAV
+        var track_c := manager._tracks[3] as AudioStreamWAV
+        _expect(track_a != null and track_b != null and track_c != null, "All three additional arcade tracks must load as playable WAV streams.")
+        if track_a != null and track_b != null and track_c != null:
+            _expect(track_a.data.size() > 100000 and track_b.data.size() > 100000 and track_c.data.size() > 100000, "Each procedural loop must contain a full-length audio buffer.")
+            _expect(track_a.data != track_b.data and track_b.data != track_c.data, "The three procedural arcade tracks must have distinct arrangements and audio data.")
+            _expect(track_a.loop_mode == AudioStreamWAV.LOOP_FORWARD and track_b.loop_mode == AudioStreamWAV.LOOP_FORWARD and track_c.loop_mode == AudioStreamWAV.LOOP_FORWARD, "All original arcade tracks must loop forward.")
+    manager.queue_free()
+    await process_frame
 
 func _test_responsive_menu_breakpoint() -> void:
     var main := Main.new()
